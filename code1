@@ -1,134 +1,563 @@
-S C:\Users\sky12> $Root = "E:\AI\Applications\Strata\terminal\0.1.96"
+PS C:\Users\sky12> $Root = "E:\AI\Applications\Strata\terminal\0.1.96"
 PS C:\Users\sky12>
-PS C:\Users\sky12> $Files = Get-ChildItem "$Root\serve","$Root\strata_control" -Recurse -File -Filter "*.py" -ErrorAction SilentlyContinue
-PS C:\Users\sky12>
-PS C:\Users\sky12> $Patterns = @(
->>     "drafting.apply",
->>     "qwen4_pack_path",
->>     "qwen4_wants_selq4",
->>     "draft_model",
->>     "--draft-model",
->>     "--draft-tap",
->>     "drafting"
+PS C:\Users\sky12> $Targets = @(
+>>     @{ File = "$Root\serve\server.py"; Start = 4740; End = 4835 },
+>>     @{ File = "$Root\strata_control\drafting.py"; Start = 2470; End = 2690 },
+>>     @{ File = "$Root\strata_control\qwen4_family.py"; Start = 1425; End = 1545 },
+>>     @{ File = "$Root\serve\qwen4_kind.py"; Start = 1; End = 100 }
 >> )
 PS C:\Users\sky12>
-PS C:\Users\sky12> foreach ($Pattern in $Patterns) {
->>     Write-Host "`n========== $Pattern ==========" -ForegroundColor Cyan
->>     $Files | Select-String -SimpleMatch $Pattern |
->>         Select-Object -First 25 Path, LineNumber, Line
+PS C:\Users\sky12> foreach ($Target in $Targets) {
+>>     Write-Host "`n========== $($Target.File) ==========" -ForegroundColor Cyan
+>>     $Lines = Get-Content -LiteralPath $Target.File
+>>     for ($i = $Target.Start; $i -le [Math]::Min($Target.End, $Lines.Count); $i++) {
+>>         "{0,5}: {1}" -f $i, $Lines[$i - 1]
+>>     }
 >> }
 
-========== drafting.apply ==========
+========== E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py ==========
+ 4740:     if qwen4_kind.needs_move_before_start(cfg):        # 0.2.34: a config that still names strata-q4-lite is moved before the start (main below); it never starts that program (a split leg neither)
+ 4741:         raise SystemExit("[strata] " + qwen4_kind.MOVE_FAILED_LINE.format(note="Run strata models move-to-main for it, then start it again."))
+ 4742:     if qwen4_kind.is_qwen4(cfg) and not cfg.get(qwen4_kind.SPLIT_MARK):    # Qwen4-35B-A3B runs on the Strata engine program: the generic start, then its sidecar / Loop / picture flags (serve/qwen4_kind.py)
+ 4743:         raw_cfg_args = [str(a) for a in (cfg.get("args") or [])]
+ 4744:         cfg_spec = raw_cfg_args[raw_cfg_args.index("--spec") + 1] if "--spec" in raw_cfg_args[:-1] else None
+ 4745:         args = qwen4_kind.extra_args(cfg, engine_args(qwen4_kind.split_config(cfg), exe, announce=announce), exe, announce=announce)
+ 4746:         if "--mtp" in args and "--spec-min-p" in args:
+ 4747:             # The Qwen4 sidecar supplies its default after user_args were applied. Restore only this explicit choice;
+ 4748:             # the sidecar's availability and the other drafter choices remain authoritative.
+ 4749:             choices = [g for g in user_args.groups(user_args.capture(cfg)) if user_args.flag_of(g) == "--spec-min-p" and len(g) == 2]
+ 4750:             if choices:
+ 4751:                 args = user_args.merge(args, choices[-1])
+ 4752:         final_spec = args[args.index("--spec") + 1] if "--spec" in args[:-1] else None
+ 4753:         if announce and cfg_spec is not None and final_spec is not None and cfg_spec != final_spec:
+ 4754:             # #10626: make derived --spec precedence visible in server.log so hand-edits to args aren't silently dropped.
+ 4755:             src = (f"drafting={cfg.get('drafting')}" if "--draft" in args
+ 4756:                    else (f"qwen4_mtp_spec={cfg.get('qwen4_mtp_spec')}" if cfg.get("qwen4_mtp_spec") is not None else "drafting"))
+ 4757:             print(f"[strata] note: config args has --spec {cfg_spec}, overridden to --spec {final_spec} by {src} "
+ 4758:                   "(set --spec in user_args or via `strata launch --set spec=...` to pin it)", flush=True)
+ 4759:         return args
+ 4760:     if hy4_kind.is_hy4(cfg):                     # the Hy4-Flash engine takes none of the Flash-Next flags below (serve/hy4_kind.py)
+ 4761:         return hy4_kind.engine_args(cfg, exe, announce=announce)
+ 4762:     if inkling_kind.is_inkling(cfg):             # the Inkling-2-Mini engine takes its own flags (serve/inkling_kind.py)
+ 4763:         return inkling_kind.engine_args(cfg, exe, announce=announce)
+ 4764:     if ling32_kind.is_ling32(cfg):               # the Ling-3.2-Air engine takes its own flags (serve/ling32_kind.py)
+ 4765:         return ling32_kind.engine_args(cfg, exe, announce=announce)
+ 4766:     if nemochonk_kind.is_nemochonk(cfg):         # the NemoChonk-Nano-95B-A7B engine takes its own flags (serve/nemochonk_kind.py)
+ 4767:         return nemochonk_kind.engine_args(cfg, exe, announce=announce)
+ 4768:     if muse_kind.is_muse(cfg):                   # the Muse Glimmer engine takes its own flags (serve/muse_kind.py)
+ 4769:         return muse_kind.engine_args(cfg, exe, announce=announce)
+ 4770:     if dsv41_kind.is_dsv41(cfg):                 # DeepSeek-V4.1-Flash-1214 direct-GGUF engine takes its own flags (serve/dsv41_kind.py)
+ 4771:         return dsv41_kind.engine_args(cfg, exe, announce=announce)
+ 4772:     args = list(cfg["args"])
+ 4773:     # "user_args" (strata_control/user_args.py): the options the person set by hand, over the generated ones at every start,
+ 4774:     # so a setup run or the app rewriting "args" cannot undo them (#3216 #3215 #3270)
+ 4775:     # #6203: the options of "args" that differ from "args_written" were put there by hand and count the same (docs/TERMINAL_LAUNCH.md): drafting.apply below
+ 4776:     # reads "user_args" to know which of --spec / --draft-conf the person chose, so it gets the captured list, not only the stored one.
+ 4777:     mine = user_args.capture(cfg)
+ 4778:     if mine:
+ 4779:         args = user_args.merge(args, mine)
+ 4780:     if cfg.get("arch") == "hy4-flash":
+ 4781:         parallel = cfg.get("parallel")
+ 4782:         if isinstance(parallel, int) and not isinstance(parallel, bool) and parallel > 1 and "--parallel" not in args:
+ 4783:             args += ["--parallel", str(parallel)]
+ 4784:         engine_exe = exe or cfg.get("exe")
+ 4785:         args = conversation_cache_budget_args(args, engine_exe, announce, cwd=cfg.get("cwd"), min_mib=0)
+ 4786:         args = conversation_cache_min_tokens_args(args, engine_exe)
+ 4787:         return args
+ 4788:     # "drafting": auto | mtp | dflash2 | off (strata_control/drafting.py; the Models screen and `strata launch --drafting` write it): which drafter
+ 4789:     # guesses ahead. ONE drafter per run: DFlash2 alone (no --mtp, --draft-fallback none) or the MTP alone (no DFlash2 option). Auto is DFlash2 where the engine
+ 4790:     # has it, on one card and on a layer split over several cards. A choice that cannot be applied (no drafter file yet, several requests at once) starts the other one if it is on this computer,
+ 4791:     # else none, and says why in the engine's /metrics ("drafting_note"). The start never downloads.
+ 4792:     shaped = {**cfg, "args": args, **({"user_args": mine} if mine else {})}
+ 4793:     backend, archs = drafting.hardware_of_config(cfg)   # #5109: the config's engine family, not an idle card of another vendor; and the cards it runs on
+ 4794:     parallel_n = cfg.get("parallel")
+ 4795:     binary = engine_binary(exe, cfg) if exe else None
+ 4796:     decision = drafting.apply(shaped, klass=drafting.card_class(archs) if archs else drafting_card_class(), data_dir=drafting.data_dir_of(args), backend=backend, archs=archs,
+ 4797:                               vram_mib=drafting_vram_mib(cfg, backend, archs),
+ 4798:                               slots=parallel_n if isinstance(parallel_n, int) and not isinstance(parallel_n, bool) else 0,
+ 4799:                               engine=binary,
+ 4800:                               stages=len(gpu_list(cfg)) if layer_split_of(cfg) else 1)
+ 4801:     args = shaped["args"]
+ 4802:     if announce:
+ 4803:         drafting.remember_note(decision.note)
+ 4804:         if decision.note:
+ 4805:             print(f"[strata] {drafting.line(decision.drafter, decision.note)}", flush=True)
+ 4806:             hint = drafting.fetch_hint(decision, model_name=cfg.get("model_name"), backend=backend, archs=archs, data_dir=drafting.data_dir_of(args), args=args,
+ 4807:                                        vram_mib=drafting_vram_mib(cfg, backend, archs))
+ 4808:             if hint:
+ 4809:                 print(f"[strata] {hint}", flush=True)
+ 4810:         elif decision.flags and drafting.slot_drafts_run(args, parallel_n, layer_split_of(cfg)):
+ 4811:             print(f"[strata] {drafting.SLOT_DRAFTS_LINE}", flush=True)
+ 4812:         elif decision.flags:
+ 4813:             print(f"[strata] drafting: DFlash2 alone ({' '.join(decision.flags[:2])}, --draft-conf {args[args.index('--draft-conf') + 1] if '--draft-conf' in args else '-'})", flush=True)
+ 4814:         if decision.vocab:                                   # log only (a support log shows which draft vocabulary was used and why)
+ 4815:             print(f"[strata] drafting: {decision.vocab}", flush=True)
+ 4816:     # A card that is short of VRAM for this start (a single request on a small card, or "parallel" 2 or more, every request slot a session of its own) gets work moved off
+ 4817:     # the GPU, never a smaller context and never fewer requests (owner, 2026-11-02): a smaller KV window on CUDA, a smaller prompt chunk and reserve on Arc, and the
+ 4818:     # engine sizes the rest; one plain note says it is slower (strata_control/vram_fit.py fit_start).  The person's own values are kept.  Nothing changes without one
+ 4819:     # card's memory, or on a layer split.
+ 4820:     try:
+ 4821:         args, fit_parallel, fit_note = vram_fit.fit_start(cfg, args, drafting_vram_mib(cfg, backend, archs), backend)
+ 4822:     except Exception:                                        # noqa: BLE001 - an estimate that fails decides nothing; the engine still refuses what does not fit
+ 4823:         fit_parallel, fit_note = None, ""
+ 4824:     if fit_note and announce:                                # (announce=False builds the arguments without any line)
+ 4825:         print(f"[strata] {fit_note}", flush=True)
+ 4826:     if announce:                                             # #5715: Qwen3.6 with a context its card cannot hold: said before the start, nothing changed
+ 4827:         too_big = own_path_context_warning(cfg, args, drafting_vram_mib(cfg, backend, archs))
+ 4828:         if too_big:
+ 4829:             print(f"[strata] {too_big}", flush=True)
+ 4830:     if fit_parallel is not None:
+ 4831:         cfg = {**cfg, "parallel": fit_parallel}
+ 4832:     # "mtp": false (the Models settings, `strata launch --mtp off`, or by hand): no draft layer, whatever the args say.  A setup run
+ 4833:     # that writes --mtp back into the args cannot undo it, because this is applied at every start. (A DFlash2 start keeps its own --mtp DIR, which only names
+ 4834:     # the vocabulary for an engine that takes it that way.)
+ 4835:     if draft_layer.is_off(cfg) and not decision.flags:
 
+========== E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py ==========
+ 2470:     facts = {}
+ 2471:     for ln in head[12:12 + n].decode("utf-8", "replace").splitlines():
+ 2472:         parts = ln.split()
+ 2473:         if len(parts) >= 3 and parts[0] == "cfg":
+ 2474:             try:
+ 2475:                 if parts[1] in ("hidden", "vocab"):
+ 2476:                     facts[parts[1]] = int(parts[2])
+ 2477:                 elif parts[1] == "taps":
+ 2478:                     facts["taps"] = tuple(int(x) for x in parts[2].split(","))
+ 2479:             except ValueError:
+ 2480:                 pass
+ 2481:     return facts
+ 2482:
+ 2483:
+ 2484: def q4_lite_draft_mode(cfg: dict[str, Any], family: str | None = None, slots: int | float | None = 0) -> str | None:
+ 2485:     """An explicit DFlash2 pack for a Qwen4-35B target. Stock Flash-Next packs do not apply to this geometry."""
+ 2486:     mine = cfg.get("user_args") or []
+ 2487:     args = cfg.get("args") or []
+ 2488:
+ 2489:     def option(flag: str) -> str | None:
+ 2490:         return _flag_value(mine, flag) or _flag_value(args, flag)
+ 2491:
+ 2492:     mode = normalize(cfg.get("drafting"))
+ 2493:     pack = option("--draft-model")
+ 2494:     if not pack or (mode == "auto" and option("--draft") != "dflash2"):
+ 2495:         return None
+ 2496:     if mode == "auto" and request_count(args, slots) > 1:
+ 2497:         return None  # Auto keeps MTP / plain when parallel > 1 (owner, 2026-12-16: the default)
+ 2498:     if mode == "auto":  # --draft dflash2 was given explicitly
+ 2499:         mode = "dflash2"
+ 2500:     if any(str(value or "").lower() in ("q4_lite", "qwen4exp_q4_lite") for value in
+ 2501:            (family, cfg.get("family"), cfg.get("geometry"), cfg.get("arch"), cfg.get("model_name"))):
+ 2502:         return mode
+ 2503:     if cfg.get("exe") == "component:strata-q4-lite" or re.search(r"(?:^|/)qwen4-35b-a3b(?:$|[-_.])", str(cfg.get("model_name") or ""), re.I):
+ 2504:         return mode
+ 2505:     native = option("--native")
+ 2506:     directory = Path(cfg.get("cwd") or ".")
+ 2507:     facts = gguf_facts(directory / native) if native else None
+ 2508:     if facts:
+ 2509:         return mode if facts["arch"] == TARGET_ARCH and facts["hidden"] == 2048 and facts["layers"] in (40, 41) else None
+ 2510:     if TARGET_ARCH in (cfg.get("arch"), family, cfg.get("family")):
+ 2511:         target = _pack_target(directory / pack)
+ 2512:         if target and target.get("hidden") == 2048 and target.get("taps") == (19, 23, 27, 31, 35):
+ 2513:             return mode
+ 2514:     return None
+ 2515:
+ 2516:
+ 2517: def apply(cfg: dict[str, Any], *, klass: str = "other", data_dir: str | Path | None = None, family: str | None = None,
+ 2518:           backend: str | None = None, archs: Any = None, vram_mib: float | None = None, split: bool = False, slots: int = 0,
+ 2519:           engine: str | os.PathLike[str] | None = None, stages: int = 1) -> Decision:
+ 2520:     """Put the config's ``"drafting"`` choice on its engine arguments (in place): ONE drafter's options and none of the other's. DFlash2: no ``--mtp``, no MTP option,
+ 2521:     ``--draft dflash2 --draft-model <pack> --draft-fallback none --mtp-draft-vocab <file> --spec W --draft-conf C`` (W = window_for: 8 on Strix Halo and on cc 12.0 with >= 48 GB, else 6); the person's own ``--spec`` or ``--draft-conf``
+ 2522:     in ``user_args`` stays, as does an explicit ``--draft-model`` path. C is 0.35 where the card holds most experts and higher where fewer slots fit (conf_for_slots): from the person's own ``--expert-cache N``,
+ 2523:     else from ``vram_mib``, the memory of the one card (None: several cards, a shared-memory chip, unknown: 0.35). MTP: the arguments without any DFlash2 option.
+ 2524:     ``off``: neither (the draft layer's own switch, ``"mtp": false``). ``slots`` says that this start serves several requests at
+ 2525:     once: with Auto that is the MTP, said in one line (except the one class of slot_drafts_by_default: 2 requests on one large Blackwell card holding every expert, where it is
+ 2526:     DFlash2 with a drafter per request); with DFlash2 chosen by name it is DFlash2 with a drafter per request (blocked_by ``named``; ``split``, a layer
+ 2527:     split over several cards, is ignored: DFlash2 runs on it). A config from before this rule that names both drafters starts with the one chosen.
+ 2528:     A config that names its own DFlash2 pack (``"draft_model"`` / ``"dflash2": {"pack": ...}``, custom_pack) uses that exact file, whatever the model is
+ 2529:     called or which family it is: the family gate does not apply, the pinned pack, the tuned fallbacks and the conversion are not consulted, and its file is
+ 2530:     checked by custom_pack_ok (whole, unchanged) instead of against the pinned bytes. ``"dflash2": {"tap": "block-input"}`` (or ``"draft_tap"``) adds
+ 2531:     ``--draft-tap block-input``: the pack reads the next layer's input after its hyper-connection mix and norm (a Qwen4-style checkpoint), not the layer
+ 2532:     output the pinned packs read. Nothing else about the start changes: the window, the confidence and the vocabulary keep their usual rules (a ``--spec`` /
+ 2533:     ``--draft-conf`` / ``--mtp-draft-vocab`` in ``user_args`` stays the person's own).
+ 2534:     `engine` is the engine program that will start (None: not known, the usual flags): an engine that only takes `--mtp DIR` for the vocabulary gets that
+ 2535:     (still without the MTP layer), and an engine without `--draft-fallback` gets no DFlash2 flag at all (the MTP, said in one line)."""
+ 2536:     args = [str(a) for a in cfg.get("args") or []]
+ 2537:     if normalize(cfg.get("drafting")) == "manual":
+ 2538:         # The caller supplies all draft flags, including a model-specific pack.
+ 2539:         return Decision("manual", "dflash2" if _flag_value(args, "--draft") == "dflash2" else "mtp")
+ 2540:     if cfg.get("split_engine_note") and _flag_value(args, "--draft") == "dflash2":   # the all-cards split engine started with DFlash2 as its drafter (split_engine.split_config): its flags are its own, nothing is added or taken out
+ 2541:         return Decision("dflash2", "dflash2")
+ 2542:     mine = cfg.get("user_args") or []
+ 2543:     q4_mode = q4_lite_draft_mode(cfg, family, slots=slots)
+ 2544:     if q4_mode is not None:
+ 2545:         from . import user_args
+ 2546:         args = user_args.merge(args, cfg.get("user_args"))
+ 2547:         if q4_mode in ("off", "mtp"):
+ 2548:             base = strip_draft_flags(args)
+ 2549:             cfg["args"] = strip_mtp_flags(base) if q4_mode == "off" else base
+ 2550:             cfg["mtp"] = q4_mode == "mtp"
+ 2551:             return Decision(q4_mode, q4_mode)
+ 2552:         form = engine_form(engine)
+ 2553:         if backend == "sycl" and form == FORM_FILE:
+ 2554:             from . import qwen4_family
+ 2555:
+ 2556:             if qwen4_family.is_main_converted_config(cfg, args):
+ 2557:                 cards = [archs] if isinstance(archs, str) else archs or ()
+ 2558:                 arch_ok = {str(card).strip().lower() for card in cards} == {"arc_b"}
+ 2559:                 blocked = blocked_by(args, split=split, slots=slots, named=True, backend=backend)
+ 2560:                 pack = _flag_value(args, "--draft-model")
+ 2561:                 vocab = _flag_value(args, "--mtp-draft-vocab") or vocab_path(args, data_dir)
+ 2562:                 if arch_ok and engine_reads_qwen4_dflash2(engine) and not blocked and pack and vocab:
+ 2563:                     tap = custom_tap(cfg) or _flag_value(args, "--draft-tap") or QWEN4_TAP
+ 2564:                     flags = list(engine_flags(pack, vocab, form, tap=tap, engine=engine))
+ 2565:                     flags[flags.index("--spec") + 1] = str(QWEN4_GGUF_WINDOW)
+ 2566:                     flags[flags.index("--draft-conf") + 1] = f"{QWEN4_GGUF_CONF:g}"
+ 2567:                     base = _without_flag(strip_mtp_flags(args), "--draft")
+ 2568:                     if _flag_value(mine, "--spec") is None:
+ 2569:                         base = _without_flag(base, "--spec")
+ 2570:                     if _flag_value(mine, "--draft-conf") is None:
+ 2571:                         base = _without_flag(base, "--draft-conf")
+ 2572:                     cfg["args"] = user_args.merge(flags, base)
+ 2573:                     return Decision("dflash2", "dflash2", flags=tuple(flags))
+ 2574:                 cfg["args"] = strip_draft_flags(args)
+ 2575:                 reason = NOT_THIS_CARD if not arch_ok else NOT_SERVED if not engine_reads_qwen4_dflash2(engine) else NOT_HERE
+ 2576:                 return Decision("dflash2", "mtp", reason)
+ 2577:         if backend not in ("cuda", "sycl") or form == FORM_NONE:   # the backends serve/qwen4_kind.py also allows: the SYCL engine runs the Qwen4 drafter
+ 2578:             cfg["args"] = strip_draft_flags(args)
+ 2579:             return Decision("dflash2", "mtp", NOT_THIS_CARD if backend not in ("cuda", "sycl") else NOT_SERVED)
+ 2580:         pack = _flag_value(args, "--draft-model")
+ 2581:         head = (cfg.get("env") or {}).get("STRATA_DF2_HEAD", os.getenv("STRATA_DF2_HEAD", ""))
+ 2582:         vocab = None
+ 2583:         if not str(head).startswith("n") and not (_flag_value(args, "--mtp-draft-vocab") or _flag_value(args, "--mtp")):
+ 2584:             vocab = vocab_path(args, data_dir)
+ 2585:         tap = custom_tap(cfg) or (_flag_value(mine, "--draft-tap") or _flag_value(args, "--draft-tap") or None)
+ 2586:         flags = engine_flags(pack, vocab, form, tap=tap, engine=engine)
+ 2587:         cfg["args"] = user_args.merge(list(flags), _without_flag(args, "--draft"))
+ 2588:         return Decision("dflash2", "dflash2", flags=flags)
+ 2589:     pinned_pack = _flag_value(mine, "--draft-model")     # the person's own drafter file, in either place: the config's keys or --draft-model in user_args
+ 2590:     name = cfg.get("model_name")
+ 2591:     named_pack = custom_pack(cfg) or (Path(pinned_pack) if pinned_pack else None)     # a named pack is the person's assertion: the family gate does not apply
+ 2592:     fit = ""
+ 2593:     if not supported_model(name, family, pack=named_pack):
+ 2594:         # the name is not one setup writes: what the FILE is decides (a renamed Flash-Next file, a hand-written config, a feed model under its own name); Coder, NVFP4 and Swift stay out by name
+ 2595:         fit = file_fit(args, data_dir, pack=named_pack) if family is None and not _EXCLUDED_NAME.search(str(name or "")) else ""
+ 2596:         if fit == "fits":
+ 2597:             name = known_name_of_file(args) or FILE_FITS_AS        # a file that is exactly a known set gets that set's table entry; any other the general defaults
+ 2598:     named = normalize(cfg.get("drafting")) == "dflash2" or (normalize(cfg.get("drafting")) == "auto" and auto_dflash2_named(backend, archs, name, family))     # the Coder under Auto on an AUTO_DFLASH2_NAMED card
+ 2599:     if not supported_model(name, family, named=named, pack=named_pack):     # another model: its drafting is not this choice's business (Swift, NVFP4, Qwen3.6, the Coder under Auto elsewhere...)
+ 2600:         asked = normalize(cfg.get("drafting"))
+ 2601:         if asked == "off" or cfg.get("mtp") is False:            # no drafter for this model (its draft layer is off, or a feed model whose entry says drafter: none): say so, start none
+ 2602:             # "mtp": false: the server's own draft-layer step takes the layer out (and says so); "drafting": "off" alone: taken out here
+ 2603:             cfg["args"] = strip_draft_flags(args) if cfg.get("mtp") is False else strip_mtp_flags(strip_draft_flags(args))
+ 2604:             return Decision(asked, "off")
+ 2605:         if asked in ("mtp", "dflash2") and is_qwen4_model(name, family, args=args, cfg=cfg) and qwen4_sycl_nofit(backend, name, vram_mib, asked):
+ 2606:             cfg["mtp"] = False                                    # Intel Arc: the build does not fit the card with the drafter the person named: plain + lookup, never a drafter that changes the answers
+ 2607:             cfg["args"] = strip_mtp_flags(strip_draft_flags(args))
+ 2608:             return Decision(asked, "off", QWEN4_SYCL_NOFIT)
+ 2609:         if asked == "dflash2" and is_qwen4_model(name, family, args=args, cfg=cfg):
+ 2610:             data = Path(data_dir) if data_dir else (data_dir_of(args) or default_data_dir())
+ 2611:             form = engine_form(engine)
+ 2612:             vocab = vocab_path(args, data)
+ 2613:             if form == FORM_DIR and vocab is not None and vocab.name != VOCAB_NAME:
+ 2614:                 vocab = None
+ 2615:             clean_args = strip_draft_flags(args)
+ 2616:             blocked_q4 = blocked_by(clean_args, split=split, slots=slots, named=True, backend=backend) or form == FORM_NONE
+ 2617:             q4_mtp_here = True if cfg.get("qwen4_mtp") else mtp_ready(args)
+ 2618:             tap = custom_tap(cfg) or _flag_value(mine, "--draft-tap") or QWEN4_TAP
+ 2619:             decision = decide("dflash2", model_name=name, family=family, data_dir=data, backend=backend, archs=archs,
+ 2620:                               mtp_here=q4_mtp_here, blocked=blocked_q4, vocab_here=vocab is not None,
+ 2621:                               args=strip_mtp_flags(clean_args), vram_mib=vram_mib, tap=tap, engine=engine)
+ 2622:             if decision.drafter == "dflash2" and data is not None:
+ 2623:                 pack = qwen4_pack_path(data, engine, vram_mib=vram_mib, backend=backend, archs=archs)
+ 2624:                 base = strip_mtp_flags(clean_args)
+ 2625:                 vocab, vocab_line = auto_vocab(cfg, args, vocab, form, data)
+ 2626:                 decision.vocab = vocab_line
+ 2627:                 flags = list(engine_flags(pack, vocab, form, tap=tap, engine=engine))
+ 2628:                 kept_conf = _flag_value(mine, "--draft-conf")
+ 2629:                 held = slots_of(base, vram_mib)
+ 2630:                 conf_val = qwen4_conf_for(backend, archs, vram_mib, held)
+ 2631:                 win_val = qwen4_window_for(backend, archs, vram_mib, held)
+ 2632:                 flags[flags.index("--draft-conf") + 1] = kept_conf if kept_conf is not None else f"{conf_val:g}"
+ 2633:                 kept_spec = _flag_value(mine, "--spec")
+ 2634:                 if kept_spec is None:
+ 2635:                     flags[flags.index("--spec") + 1] = str(win_val)
+ 2636:                     base = _without_flag(base, "--spec")
+ 2637:                 elif _flag_value(base, "--spec") == kept_spec:
+ 2638:                     i = flags.index("--spec")
+ 2639:                     del flags[i:i + 2]
+ 2640:                 else:
+ 2641:                     # #11127: apply the user's --spec pin even when base has no --spec (or a stale one).
+ 2642:                     base = _without_flag(base, "--spec")
+ 2643:                     flags[flags.index("--spec") + 1] = kept_spec
+ 2644:                 cfg["args"] = base + flags
+ 2645:                 return decision
+ 2646:             cfg["args"] = clean_args
+ 2647:             if decision.drafter == "off":
+ 2648:                 cfg["mtp"] = False
+ 2649:             return decision
+ 2650:         if asked == "dflash2":
+ 2651:             cfg["args"] = strip_draft_flags(args)
+ 2652:             return Decision(asked, "mtp", NOT_SUPPORTED)
+ 2653:         if fit == "family":                                       # a Qwen3.8-Flash-Next-family file the drafter was not made for (other sizes): the MTP, and the person is told
+ 2654:             cfg["args"] = strip_draft_flags(args)
+ 2655:             return Decision(asked, "mtp", NOT_SUPPORTED)
+ 2656:         if asked == "auto" and qwen4_auto_plain(backend, name, vram_mib):             # Qwen4 Ultra on a CUDA card that cannot hold its experts: Auto starts it plain (qwen4_fit.MTP_AUTO_OFF_BUILDS); a named MTP still wins
+ 2657:             cfg["mtp"] = False
+ 2658:             cfg["args"] = strip_mtp_flags(strip_draft_flags(args))
+ 2659:             return Decision(asked, "off", qwen4_plain_note(backend, name, vram_mib))
+ 2660:         return Decision(asked, "mtp")
+ 2661:     mtp_here = mtp_ready(args)
+ 2662:     vocab = vocab_path(args, data_dir)
+ 2663:     form = engine_form(engine)
+ 2664:     if form == FORM_DIR and vocab is not None and vocab.name != VOCAB_NAME:
+ 2665:         vocab = None                                          # `--mtp DIR` can only name DIR/draft_vocab.bin
+ 2666:     mode = cfg.get("drafting")
+ 2667:     if cfg.get("mtp") is False and normalize(mode) == "auto":
+ 2668:         mode = "off"                                          # "Draft layer (MTP)" turned off by the person, and no drafter chosen since: no drafter
+ 2669:     tap = custom_tap(cfg) or (_flag_value(mine, "--draft-tap") or None)     # which tensor of each target layer the pack reads (block-input for a Qwen4-style checkpoint)
+ 2670:     slot_drafts = slot_drafts_by_default(mode, backend=backend, archs=archs, vram_mib=vram_mib, args=args, slots=slots, split=split,
+ 2671:                                          drafter_here=vocab is not None and form != FORM_NONE and (pack_ready(None, named_pack) if named_pack is not None else drafter_ready(data_dir, name, backend)))
+ 2672:     decision = decide(mode, model_name=name, family=family, data_dir=data_dir, backend=backend, archs=archs,
+ 2673:                       mtp_here=mtp_here, blocked=blocked_by(strip_draft_flags(args), split=split, slots=slots, named=normalize(mode) == "dflash2", backend=backend, slot_drafts=slot_drafts) or form == FORM_NONE,
+ 2674:                       vocab_here=vocab is not None, args=strip_mtp_flags(strip_draft_flags(args)), vram_mib=vram_mib,
+ 2675:                       slots_none=slots_draft_nothing(args, slots), pack=named_pack, tap=tap,     # request slots with no --batch-mtp draft nothing: say that, not "DFlash2 isn't available in this mode" (MTP slot drafts keep that line)
+ 2676:                       mtp_dropped=batch_mtp_dropped(args, slots, stages))                # --batch-mtp on a layer split with pipelined groups: the engine drops it, same line
+ 2677:     pack = None
+ 2678:     fallback_tuned = False                                    # the tuned pack stands in for a missing stock pack (#5810): the stock pack's conf, not the tuned pack's measured one
+ 2679:     if decision.drafter == "dflash2":
+ 2680:         qualifies = tuned_applies(backend, name, archs, args=strip_mtp_flags(strip_draft_flags(args)), vram_mib=vram_mib)
+ 2681:         pack = named_pack if named_pack is not None else pack_path(data_dir, engine, model_name=name, backend=backend, tuned=qualifies)
+ 2682:         if named_pack is None and not qualifies and Path(pack) != tuned_path(data_dir, tuned_variant(backend, name)) and not pack_ready(data_dir):
+ 2683:             # #5810: the stock pack is the one for this start and it is not here, but the set's tuned pack is (setup fetched it for a start that held more
+ 2684:             # experts): the other DFlash2 pack of the set, before the MTP or no drafter (owner: the drafter stays on)
+ 2685:             other = pack_path(data_dir, engine, model_name=name, backend=backend, tuned=True)
+ 2686:             if Path(other) == tuned_path(data_dir, tuned_variant(backend, name)):
+ 2687:                 pack, fallback_tuned = other, True
+ 2688:         if named_pack is None and Path(pack) != tuned_path(data_dir, tuned_variant(backend, name)) and not pack_ready(data_dir):         # (only the tuned pack is here and this engine cannot read it: no drafter file for it)
+ 2689:             decision = Decision(decision.asked, "mtp", NOT_DOWNLOADED) if mtp_here is not False else Decision(decision.asked, "off", NONE_HERE)
+ 2690:     if decision.drafter == "off":
 
-========== qwen4_pack_path ==========
+========== E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py ==========
+ 1425: ENGINE_LOOP_FLAGS = (ENGINE_FILE_FLAGS["loop"], ENGINE_LOOP_STEPS_FLAG, ENGINE_LOOP_CODA_FLAG, ENGINE_LOOP_DIRECT_FLAG)   # every Loop flag: stripped together when Loop is off
+ 1426: ENGINE_FLAGS_VERIFIED = True          # ENGINE_FILE_FLAGS is the table of the GGUF build on the qwen4exp engine (Q4-GGUF ran the real model with it); the .strata builds have STRATA_BUILD_FLAGS below
+ 1427: #: THE command line of the standalone strata-q4-lite engine, for the SOURCE "strata" (the Compact / Balanced / Ultra .strata builds): Q4-CORE's CORE-API.md section 0 (2026-12-04).  The engine
+ 1428: #: rejects any flag it does not know with exit 2, so a flag is written ONLY when STRATA_BUILD_FLAG_READY says the engine takes it.  The GGUF build (UD-Q4_K_XL) runs on the qwen4exp engine and
+ 1429: #: keeps ENGINE_FILE_FLAGS above (--native, --ctx is --max-context there).
+ 1430: STRATA_BUILD_FLAGS = {"model": "--model", "ple": "--ple-gguf", "ctx": "--max-ctx", "device": "--device", "mtp": "--mtp", "spec": "--spec", "vision": "--vision", "loop": ENGINE_FILE_FLAGS["loop"], "loop_passes": ENGINE_LOOP_STEPS_FLAG, "parallel": "--parallel"}
+ 1431: #: which flags the strata-q4-lite engine takes today (CORE-API.md section 0): flip each to True when CORE-API.md / `strata-q4-lite --version` says it is there.  mtp (+ --spec K): the MTP worker, ETA
+ 1432: #: 11:30; vision: after text + Loop; loop: Q4-LOOP's strata spelling `--loop 2 --loop-file PATH`; serve: the engine's `--serve` (SHIP worker), without which a strata build cannot be started by Strata.
+ 1433: STRATA_BUILD_FLAG_READY = {"model": True, "ple": True, "ctx": True, "device": True, "mtp": True, "vision": False, "loop": True, "serve": True, "parallel": False}
+ 1434: #: what a .strata tier takes on a Mac (Metal): converted at install and run on `strata` (qwen4exp), so the draft layer (`--mtp <rt> --spec 2`) and pictures (Vision.strata converted to the mmproj, the Metal
+ 1435: #: tower) work today; Loop is coming (LOOP_READY).  ONE table, mirrored in app/host/server/qwen4.mjs and src/lib/qwen4.ts (the host test parses this dict and pins the three).
+ 1436: STRATA_METAL_READY = {"mtp": True, "vision": True, "loop": True}
+ 1437: STRATA_SPEC_ARGS = ["--spec", "2"]            # with --mtp <MTP.strata> on a strata build: K = 2, what the lanes measured (Q4-CORE #53/#56: A6000 Compact 1.35x, R9700 1.59x, 3060 1.08-1.12x); the engine raises the VRAM reserve to 1000 MiB by itself
+ 1438: STRATA_LOOP_ALIASES = ("--loop", "--loop-file")  # the engine's own short spelling (`--loop 2 --loop-file F`): accepted by it, never written by us, but stripped like the rest
+ 1439: ALL_LOOP_FLAGS = ENGINE_LOOP_FLAGS + STRATA_LOOP_ALIASES        # every Loop flag of either spelling: stripped together when Loop is off or not ready
+ 1440:
+ 1441:
+ 1442:
+ 1443: #: THE flags of `strata-q4-lite --serve` (SHIP, GATE-Q4-SERVE; any other flag exits 2): {flag: values taken}.  Aliases the engine accepts: --native = --model, --max-context = --max-ctx, --gpu = --device.
+ 1444: STRATA_DFLASH2_FLAGS = ("--draft", "--draft-model", "--draft-fallback", "--draft-tap", "--draft-conf", "--draft-cap", "--mtp-draft-vocab")
+ 1445: STRATA_COMING_NOTE = "Coming with the engine: the draft layer (MTP) and picture reading are not in the engine for this build yet. They stay off for now."
+ 1446:
+ 1447:
+ 1448: def coming_note(build=None, backend=None) -> str:
+ 1449:     """The Terminal's line for what the engine of this build does not take yet: the draft layer and picture reading (both), or only one of them (the draft layer is ready on every backend now, so on
+ 1450:     CUDA and HIP only picture reading is left)."""
+ 1451:     mtp, vis = mtp_ready(build, backend), vision_ready(build, backend)
+ 1452:     if mtp and not vis:
+ 1453:         return "Coming with the engine: picture reading is not in the engine for this build yet. It stays off for now."
+ 1454:     if vis and not mtp:
+ 1455:         return "Coming with the engine: the draft layer (MTP) is not in the engine for this build yet. It stays off for now."
+ 1456:     return STRATA_COMING_NOTE
+ 1457:
+ 1458:
+ 1459: METAL_COMING_NOTE = "Picture reading is off for this build on this Mac: the tool that prepares it is not in this Strata, or it did not finish. Everything else works."
+ 1460:
+ 1461:
+ 1462: #: Drafting (MTP), Loop and Read pictures for a .strata tier on Intel Arc, as the HOST mirrors it (QWEN4_STRATA_SYCL_READY; the host test pins them).  ONE ENGINE (owner, 2026-12-14): a tier on Intel runs on the main
+ 1463: #: `strata` (no SYCL q4-lite is packaged), whose answers are the ones that count: the draft layer yes, Loop no (LOOP_READY has no sycl row), pictures yes with a package that holds the CPU reader (main_route_reads_pictures,
+ 1464: #: the word `strata_vision`).  Only a saved config that still names the retired SYCL strata-q4-lite port reads this table in Python.
+ 1465: STRATA_SYCL_READY = {"mtp": True, "vision": True, "loop": False}
+ 1466: INTEL_TIER_NOTE = "Slower prompt reading on Intel for now."
+ 1467:
+ 1468: #: Which Intel Arc cards get the .strata tiers (0.2.32).  A tier on Intel runs on the main `strata`'s Q4S path. That path was built and checked on Battlemage only: the
+ 1469: #: Arc Pro B70 (bmg-g31) runs it, and the Windows SYCL package holds GPU code for bmg-g31 alone (no SPIR-V fallback).  The Linux package is JIT from SPIR-V, so it can start on an
+ 1470: #: Arc A-series (Alchemist, acm-g10 / acm-g11), but nobody has run a tier there. Those cards have no FP64 units: ocloc cannot even build the engine's double kernels for them
+ 1471: #: ahead of time. 0.2.31 offered the tiers only where the SYCL port was built for the card (bmg-g31).  So a PC whose Intel cards are known
+ 1472: #: and none is a Battlemage one is not offered the tiers; it keeps the UD GGUF builds (UD-Q4_K_XL is the recommendation on Intel anyway).  A card list that cannot be read
+ 1473: #: keeps the offer (the install then decides, as before).
+ 1474: INTEL_TIER_ARCH_PREFIX = "bmg-"
+ 1475: INTEL_TIER_CARD_NOTE = ("The Compact, Balanced and Ultra builds need an Intel Arc B-series card; this PC's {card} runs the UD builds "
+ 1476:                         "(UD-Q4_K_XL is the one to choose).")
+ 1477:
+ 1478:
+ 1479: def intel_card_archs() -> list:
+ 1480:     """The architecture tokens of this PC's Intel cards (intel_app: Windows from the display adapters, Linux from /sys/class/drm), [] when none can be read.  Tests patch this."""
+ 1481:     try:
+ 1482:         from strata_control import intel_app
+ 1483:         return intel_app.windows_intel_archs() if sys.platform.startswith("win") else intel_app.linux_intel_archs()
+ 1484:     except Exception:                                          # noqa: BLE001
+ 1485:         return []
+ 1486:
+ 1487:
+ 1488: def intel_tier_hidden(backend=None, archs=None) -> str | None:
+ 1489:     """Why the .strata tiers are not offered on this PC's Intel Arc card, one plain sentence, or None (offered; also for every other backend and when the card list cannot be read)."""
+ 1490:     if str(backend or "").lower() != "sycl":
+ 1491:         return None
+ 1492:     found = list(intel_card_archs() if archs is None else archs)
+ 1493:     if not found or any(str(a).startswith(INTEL_TIER_ARCH_PREFIX) for a in found):
+ 1494:         return None
+ 1495:     card = "Intel Arc A-series card" if any(str(a).startswith("acm-") for a in found) else "Intel graphics"
+ 1496:     return INTEL_TIER_CARD_NOTE.format(card=card)
+ 1497:
+ 1498:
+ 1499: #: The flags the Intel Arc .strata port does not take (L32-SYCL, B70: no --serve, no --parallel / --kv / --ram-reserve-mib / --vram-reserve; an unknown option ends the start): never passed for a tier on sycl, whoever wrote them.
+ 1500: INTEL_TIER_WITHHELD_FLAGS = ("--kv", "--vram-reserve", "--parallel", "--batch", "--slots", "--ram-reserve-mib")
+ 1501:
+ 1502:
+ 1503: def sycl_tier(build, backend=None) -> bool:
+ 1504:     """A .strata tier on an Intel Arc card?"""
+ 1505:     return build in BUILDS and str(backend or "").lower() == "sycl"
+ 1506:
+ 1507:
+ 1508: def mtp_ready(build, backend=None, *, env: dict | None = None, components=None) -> bool:
+ 1509:     """Does the engine take the MTP sidecar for this build?  The GGUF build: yes (its drafter runtime); a .strata tier on a Mac: yes (the Metal drafter, `--mtp <rt> --spec 2`, Q4-METAL); a .strata
+ 1510:     tier on main `strata` (CUDA / HIP / SYCL): yes (`<D>/mtp/rt` with Q4S experts); a .strata tier on the standalone host: STRATA_BUILD_FLAG_READY["mtp"] (yes since Q4-CORE's MTP work: `--mtp <MTP.strata> --spec 2`)."""
+ 1511:     if uses_metal_converter(build, backend):
+ 1512:         return bool(STRATA_METAL_READY["mtp"])
+ 1513:     if uses_main_converter(build, backend, env=env, components=components):
+ 1514:         return True
+ 1515:     if sycl_tier(build, backend):
+ 1516:         return bool(STRATA_SYCL_READY["mtp"])
+ 1517:     return True if build in GGUF_BUILDS else bool(STRATA_BUILD_FLAG_READY["mtp"]) if build in BUILDS else False
+ 1518:
+ 1519:
+ 1520: def dflash2_ready(build, backend=None, archs=None, components=None) -> bool:
+ 1521:     """Is DFlash2 speculative drafting offered for this Qwen4 build on this PC?
+ 1522:     Offered on NVIDIA (`cuda`, `sm_75+`) and Intel Arc (`sycl`), gated on the capability reported by the installed engine binary
+ 1523:     (`strata-q4-lite --features` -> `dflash2=1` for .strata tiers; `strata` Qwen4 DF2P + `--draft-tap` for GGUF builds).
+ 1524:     When no engine component is installed yet, True on NVIDIA `sm_75+` and Intel `sycl` (the install fetches the current engine)."""
+ 1525:     if build not in ALL_BUILDS:
+ 1526:         return False
+ 1527:     from strata_control import drafting, engine_component as ec, shape_engine
+ 1528:     be = str(backend or "cuda").strip().lower()
+ 1529:     if not drafting.qwen4_arch_ok(be, archs):
+ 1530:         return False
+ 1531:     try:
+ 1532:         have = shape_engine.installed(SHAPE, components)
+ 1533:         if not have:
+ 1534:             return True
+ 1535:         program = program_for(build, be)
+ 1536:         cand = ec.program_path(have[-1].exe, program)
+ 1537:         if not cand.is_file():
+ 1538:             return False
+ 1539:         return drafting.engine_reads_qwen4_dflash2(cand)
+ 1540:     except Exception:                                        # noqa: BLE001
+ 1541:         return True
+ 1542:
+ 1543:
+ 1544: #: 0.2.33 (owner: "make sure everyone can select DFlash2 if they want"): the Drafting menu lists DFlash2 for every Qwen4 build on every backend.
+ 1545: #: Where this PC cannot run it (dflash2_ready False), the entry is shown disabled with ONE of these lines (dflash2_reason), never hidden.
 
-========== qwen4_wants_selq4 ==========
-
-========== draft_model ==========
-Path                                                                              LineNumber Line
-----                                                                              ---------- ----
-E:\AI\Applications\Strata\terminal\0.1.96\serve\qwen4_kind.py                            245     if announce and is_...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py                               4775     # #6203: the option...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py                               4796     decision = drafting...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\arg_layers.py                     7    written to the confi...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\split_engine.py                 289     cfg["drafting"] = "...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         36         choice = drafti...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         46     choice = drafting.a...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         55     assert drafting.app...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         62     assert drafting.app...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1199 def qwen4_pack_path(dat...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2289             q4_pack = q...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2623                 pack = ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting_fetch.py                82         pack = str(draf...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting_fetch.py               448         return drafting...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1178 def qwen4_wants_selq4(e...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1201     if qwen4_wants_selq...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1228     use_selq4 = qwen4_w...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2354                 and qwe...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting_fetch.py                81         selq4 = draftin...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting_fetch.py               441     wants_selq4 = draft...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                      23 A run config may also n...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1266 #: A run config may nam...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1272     """The DFlash2 pack...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1284         raw = cfg.get("...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1310     """The tap style a ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2528     A config that names...
-
-========== --draft-model ==========
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                      11   dflash2  ``--draft df...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1607 #: Intel Arc, a .strata...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1645     return ("--draft", ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1768     """Does Auto start ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2392 DRAFT_FLAGS = {"--draft...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2412     """The arguments wi...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2493     pack = option("--dr...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2521     ``--draft dflash2 -...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2522     in ``user_args`` st...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2560                 pack = ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2580         pack = _flag_va...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2589     pinned_pack = _flag...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\hy4_flash.py                    960         args += ["--dra...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\hy4_flash.py                    987     "--context", "--exp...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\hy4_flash.py                   1117         if "dfly" in dr...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\hy4_flash.py                   1205             (["--draft"...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\model_delete.py                 121         ("hy4_dfly", "-...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py                1444 STRATA_DFLASH2_FLAGS = ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\split_engine.py                 275     # the drafter: the ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\split_engine.py                 277     drafter = ["--draft...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\split_engine.py                 645 _MARK_SPLIT_DF2 = b"--d...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\split_engine.py                 650     """Does the strata-...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         15     cfg[source] = ["--d...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         18     assert args.count("...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\test_drafting_q4_lite.py         20     assert args[args.in...
-
-========== --draft-tap ==========
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                      28 norm, just before atten...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                     329 _MARK_DRAFT_TAP = b"--d...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1070     - `strata` (every b...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1302 #: Which tensor of each...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1311     default (output).  ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1560     """Does the engine ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1607 #: Intel Arc, a .strata...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1638     adds ``--draft-tap ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1639     person's own word) ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    1644     extra: tuple[str, ....
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2271     each target layer t...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2393                "--draft...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2531     ``--draft-tap block...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2563                     tap...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2585         tap = custom_ta...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2618             tap = custo...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py                    2669     tap = custom_tap(cf...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py                1444 STRATA_DFLASH2_FLAGS = ...
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py                1523     (`strata-q4-lite --...
-
-========== drafting ==========
-E:\AI\Applications\Strata\terminal\0.1.96\serve\dsv41_kind.py                            107     if cfg.get("mtp") i...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\hy4_kind.py                               62     choice = str(cfg.ge...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\hy4_kind.py                              105     explicit `--draft o...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                            2 with native DSpark spec...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           48     raw = cfg.get("draf...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           51     choice = str(raw if...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           53         # measured at t...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           65 def needs_drafting_prob...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           66     """True when this r...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           70     raw = cfg.get("draf...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           71     choice = str(raw if...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                           77 _NOTE = {"text": ""}   ...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          123     """Drafting is DFla...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          149 def drafting_info(args:...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          150     """Metrics/status v...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          159         return {"drafti...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          161     # #6741: the engine...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          164     said = str((info or...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          166         return {"drafti...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          170             return {"dr...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          171         return {"drafti...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          173         return {"drafti...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          174     return {"drafting":...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          177 DRAFTING_SPLIT_NOTE = (...
-E:\AI\Applications\Strata\terminal\0.1.96\serve\inkling_kind.py                          179 DRAFTING_NO_DRAFTER_NOT...
-
-
+========== E:\AI\Applications\Strata\terminal\0.1.96\serve\qwen4_kind.py ==========
+    1: """Qwen Qwen4-35B-A3B in serve: the shape engine `strata-q4-lite` is a compile of the Strata engine program, so its start, its protocol and its chat template go the Flash-Next way
+    2: (server.py's own path).  What is the family's own, and lives here:
+    3:
+    4: * the sidecar keys of the run config become engine flags at the start, NOT kept in "args" (Control reads `--mtp <folder>` as Flash-Next's draft layer, and the Loop file is optional):
+    5:   `qwen4_mtp` (+ `qwen4_mtp_mode` auto | on) and `qwen4_loop` (the Loop file's path, present only when Loop is on) -> qwen4_family.engine_args / mtp_engine_args;
+    6: * pictures: `--vision FILE` stays in the arguments only when the engine says it reads them (`--info FILE --kv`: images=1); an engine that does not starts without, with one log line;
+    7: * the thinking effort (off | low | high | xhigh, the run config's `effort`, `strata launch --effort`) becomes the config's `reasoning_effort` for requests that name none.  A request's
+    8:   own level wins; what each level is in the template's words is qwen4_family.EFFORT_TEMPLATE_VALUE (Q4-INTAKE's answer).
+    9:
+   10: The engine's flags are PROVISIONAL until Q4-CORE's CORE-API.md: they are read from qwen4_family.ENGINE_FILE_FLAGS, one table.  Nothing here changes a config of any other model.
+   11: """
+   12:
+   13: from __future__ import annotations
+   14:
+   15: import json
+   16: import os
+   17: import sys
+   18: from pathlib import Path
+   19:
+   20: ARCH = "qwen4exp_q4_lite"
+   21: REFERENCE = "component:strata-q4-lite"
+   22: #: run config keys this module turns into flags: removed from the config the generic start sees
+   23: CONFIG_KEYS = ("qwen4_mtp", "qwen4_mtp_mode", "qwen4_loop")
+   24: SPLIT_MARK = "_qwen4_split"           # set on the copy the generic path gets, so it is not unpacked twice
+   25: _PROBES: dict = {}
+   26:
+   27: NO_IMAGES_NOTE = ("Qwen4-35B-A3B: this engine does not read images yet (no images=1 in its --info --kv line), so it starts without the picture reader; "
+   28:                   "update Strata to get pictures")
+   29: MISSING_MTP_NOTE = "the draft layer is not complete on this computer (a file is missing), so the model runs without drafting; turn Drafting to MTP to make it again"
+   30: MAC_NO_DRAFT_NOTE = "Drafting is not available for this build on a Mac yet; the model runs without it."
+   31: MISSING_MMPROJ_NOTE = "the picture reader's file is missing, so the model runs without picture reading; turn Read pictures on to download it again"
+   32: MISSING_REQUIRED_NOTE = "a prepared file ({}) is missing: the model cannot start until it is prepared again (Load the model from the Models page, or run `strata install --model <build>`)"
+   33: STALE_MAX_CTX_FLAG = "--max-ctx"                            # strata-q4-lite's spelling of the context; the main `strata` takes `--max-context`
+   34: STALE_VRAM_RESERVE_FLAG = "--vram-reserve"                  # strata-q4-lite's spelling; the main `strata` takes `--vram-reserve-mib` only
+   35: STALE_VRAM_RESERVE_NOTE = ("--vram-reserve (the earlier engine's video-memory reserve) is left out: this engine does not take it. "
+   36:                            "To keep video memory free for other programs, set vram-reserve-mib (strata launch --set vram-reserve-mib=2048).")
+   37: LOOP_OFF_NOTE = ("Loop (2 steps) is off for this run config: its model is none of the Qwen4-35B-A3B builds (its model_name and its model file name no build), so the Loop flags are left out. "
+   38:                  "Keep the model_name as qwen4-35b-a3b-<build>, or the model file name setup made")
+   39: NO_MTP_NOTE = "Qwen4-35B-A3B: this engine does not take the MTP sidecar (mtp=0 in its --info --kv line), so it starts without it"
+   40:
+   41:
+   42: def is_qwen4(cfg) -> bool:
+   43:     """The run config is Qwen4-35B-A3B's: its arch, or its engine reference."""
+   44:     if not isinstance(cfg, dict):
+   45:         return False
+   46:     exe = str(cfg.get("exe") or "").replace("\\", "/").rsplit("/", 1)[-1].lower()
+   47:     ref = cfg.get("exe")                                  # "component:strata-q4-lite" (the GGUF build) or "component:strata-q4-lite/strata-q4-lite" (a .strata build)
+   48:     return cfg.get("arch") == ARCH or ref == REFERENCE or (isinstance(ref, str) and ref.startswith(REFERENCE + "/")) or exe.startswith("strata-q4-lite")
+   49:
+   50:
+   51: def parse_info(text: str) -> dict:
+   52:     """The key=value facts of an engine's `--info FILE --kv` line; {} when there is none."""
+   53:     for line in str(text or "").splitlines():
+   54:         if line.startswith("arch="):
+   55:             return dict(p.split("=", 1) for p in line.split() if "=" in p)
+   56:     return {}
+   57:
+   58:
+   59: def _resolve_exe_path(exe: str | None, cfg: dict | None = None) -> str | None:
+   60:     cand = exe or (cfg or {}).get("exe")
+   61:     if not cand:
+   62:         return None
+   63:     text = str(cand)
+   64:     try:
+   65:         from strata_control import engine_component as ec
+   66:         if ec.is_reference(text):
+   67:             # #8834: this called ec.resolve_reference, which does not exist; the AttributeError was swallowed below, so every
+   68:             # "component:..." engine came back None and `--features` (pictures, DFlash2) was never asked. expand() is what the server's own
+   69:             # start uses (serve/server_parts/http_api.py _component_exe); full=False: only the engine's file is needed here, the start verifies every hash.
+   70:             resolved = ec.expand(text, cfg, full=False)
+   71:             return str(resolved) if resolved and Path(resolved).is_file() else None
+   72:     except Exception:                                       # noqa: BLE001
+   73:         pass
+   74:     return text if Path(text).is_file() else None
+   75:
+   76:
+   77:
+   78: def _model_of(args: list) -> str | None:
+   79:     from strata_control import qwen4_family
+   80:     return qwen4_family.model_arg(args)                  # --model (a .strata build) or --native (the GGUF build's trunk view)
+   81:
+   82:
+   83: def probe(exe: str | None, args: list, cfg: dict | None = None, timeout: float = 30.0) -> dict | None:
+   84:     """What the engine says it can do: `exe --info <model file> --kv` (reads the file's header, no card, no load).  None when it cannot be asked: an older program, a failure.  Asked once
+   85:     per program file and model."""
+   86:     import subprocess
+   87:     model = _model_of(args)
+   88:     if not exe or not model or not Path(str(exe)).is_file():
+   89:         return None
+   90:     try:
+   91:         st = Path(str(exe)).stat()
+   92:         key = (str(exe), st.st_mtime_ns, st.st_size, str(model))
+   93:     except OSError:
+   94:         return None
+   95:     if key in _PROBES:
+   96:         return _PROBES[key]
+   97:     from strata_control.childenv import quiet_crash_env
+   98:     env = quiet_crash_env(dict(os.environ))
+   99:     dirs = [d for d in ((cfg or {}).get("lib_dirs") or []) if Path(d).is_dir()]
+  100:     if dirs:
 PS C:\Users\sky12>
