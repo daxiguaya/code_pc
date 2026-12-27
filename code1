@@ -1,147 +1,137 @@
-PS C:\Users\sky12> $DraftLayer = "$Strata\terminal\0.1.96\strata_control\draft_layer.py"
+\Users\sky12> $Config = "$env:LOCALAPPDATA\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.json"
+PS C:\Users\sky12> $Log = "$env:LOCALAPPDATA\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log"
 PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== draft_layer.py: is_off ====="
+PS C:\Users\sky12> Write-Host "`n===== 1. DFlash2 配置 ====="
 
-===== draft_layer.py: is_off =====
-PS C:\Users\sky12> Select-String -Path $DraftLayer `
->>     -Pattern "def is_off|mtp|drafting" `
->>     -Context 4,8
+===== 1. DFlash2 配置 =====
+PS C:\Users\sky12> $c = Get-Content $Config -Raw | ConvertFrom-Json
+PS C:\Users\sky12> "drafting = $($c.drafting)"
+drafting = dflash2
+PS C:\Users\sky12> "mtp = $($c.mtp)"
+mtp = False
+PS C:\Users\sky12> "draft_model = $($c.draft_model)"
+draft_model =
+PS C:\Users\sky12> "config = $Config"
+config = C:\Users\sky12\AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.json
+PS C:\Users\sky12>
+PS C:\Users\sky12> Write-Host "`n===== 2. 服务进程启动时间 ====="
 
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:1:"""The draft layer (MTP) switch of a model'
-s run config.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:2:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:3:``"mtp": false`` in a model's run config (s
-trata-<model>.json) starts the engine without the draft layer.  The key is the
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:4:person's: setup keeps it when it writes the
- file again (setup.carry_over), the app's Models settings and `strata launch --mtp off`
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:5:write it, and every start applies it (serve
-/server.py engine_args), so a setup run that puts ``--mtp <folder>`` back into
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:6:the engine arguments cannot bring the draft
- layer back.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:7:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:8:What the draft layer costs, in plain words:
- about 1 GB of graphics memory.  Its weights are the files in the model data
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:9:folder's ``mtp/rt`` (0.7 GB of experts and
-0.1 GB of dense weights, 786 MiB), the engine sets aside another 218 MiB for its
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:10:draft head on a 12 GB card ("expert cache
-auto: ... +218 MiB for the draft head"), and its own conversation memory grows with
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:11:the context (with a pinned copy of that in
- RAM when the context streams).  The expert cache gets what is left, so every GB here
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:12:is a GB less of cached experts.  It buys s
-peed (about twice as many words per second on a
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:13:card that holds the model) and costs that
-room in the expert cache, so on a small card or a PC with little RAM the saving can be
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:14:worth more than the speed.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:15:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:16:Without it the engine still guesses ahead
-from the text already in the conversation (``--spec`` with prompt lookup), which is
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:17:why ``--spec`` stays and only the draft la
-yer's own options go: ``--mtp``, ``--spec-min-p`` (the draft layer's confidence
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:18:threshold) and ``--batch-mtp`` (the draft
-layer per request).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:19:"""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:20:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:21:from __future__ import annotations
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:22:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:23:from typing import Any
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:24:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:25:#: engine options that exist only because
-of the draft layer: flag -> takes a value
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:26:MTP_FLAGS = {"--mtp": True, "--spec-min-p"
-: True, "--spec-long-ctx": True, "--batch-mtp": False}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:27:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:28:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:29:def is_off(cfg: dict[str, Any] | None) ->
-bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:30:    """True when the run config says the d
-raft layer is off (only an explicit ``false``; absent or true: on)."""
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:31:    return isinstance(cfg, dict) and cfg.g
-et("mtp") is False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:32:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:33:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:34:def strip(args: list[Any]) -> tuple[list[s
-tr], list[str]]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:35:    """(the arguments without the draft la
-yer's options, the flags that were removed)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:36:    out: list[str] = []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:37:    removed: list[str] = []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:38:    items = [str(a) for a in args]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:39:    i = 0
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:40:    while i < len(items):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:41:        a = items[i]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:42:        if a in MTP_FLAGS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:43:            removed.append(a)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:44:            i += 2 if MTP_FLAGS[a] and i +
- 1 < len(items) and not items[i + 1].startswith("--") else 1
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:45:            continue
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:46:        out.append(a)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:47:        i += 1
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:48:    return out, removed
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:49:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:50:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:51:def apply(cfg: dict[str, Any]) -> list[str
-]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:52:    """Takes the draft layer's options out
- of ``cfg["args"]`` when the config has it off; returns the flags removed."""
+===== 2. 服务进程启动时间 =====
+PS C:\Users\sky12> Get-CimInstance Win32_Process |
+>> Where-Object { $_.CommandLine -match "server.py" -or $_.Name -eq "strata.exe" } |
+>> Select-Object Name, ProcessId, CreationDate, CommandLine |
+>> Format-List
+
+
+Name         : python.exe
+ProcessId    : 23340
+CreationDate : 2026/12/27 12:35:30
+CommandLine  : "E:\AI\Applications\Strata\terminal\current\python\python.exe"  "E:\AI\Applications\Strata\terminal\0.1.
+               96\serve\server.py" "--engine" "strata" "--config" "C:\Users\sky12\AppData\Local\Strata\install\strata-q
+               wen4-35b-a3b-custom-unbound-iq4-xs.json" "--port" "8095" "--open"
+
+Name         : strata.exe
+ProcessId    : 508
+CreationDate : 2026/12/27 12:35:31
+CommandLine  : C:\Users\sky12\AppData\Local\Strata\components\shapes\q4_lite\engine\0.1.94-windows-x86_64-cuda-cuda13\s
+               trata.exe --serve --pack E:\AI\Data\Strata\packs\qwen4-35b-a3b-custom-unbound-iq4-xs --native E:\AI\Data
+               \Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-unbound-iq4-xs\trunk40-UD-IQ4_XS.gg
+               uf --native-dense-gguf E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-un
+               bound-iq4-xs\trunk40-UD-IQ4_XS.gguf --ple-gguf E:\AI\Models\LLM\Unbound-v2.0\IQ4_XS\Qwen4-35B-A3B-Unboun
+               d-IQ4_XS-00002-of-00002.gguf --expert-profile E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\
+               qwen4-35b-a3b-custom-unbound-iq4-xs\expert-profile-40x256.bin --expert-cache auto --prefill 4096 --vram-
+               reserve-mib 1280 --kv int8 --spec 2 --max-context 131072 --kv-resident 32768 --conversation-cache-min-fr
+               ee-mib 7168
+
 
 
 PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== qwen4_kind.py: draft_layer_off ====="
+PS C:\Users\sky12> Write-Host "`n===== 3. DFlash2 启动日志 ====="
 
-===== qwen4_kind.py: draft_layer_off =====
-PS C:\Users\sky12> $Lines = Get-Content -LiteralPath $Qwen4Kind
-PS C:\Users\sky12> for ($i = 128; $i -le 145; $i++) {
->>     "{0,4}: {1}" -f ($i + 1), $Lines[$i]
->> }
- 129:             i += 1
- 130:         i += 1
- 131:     return out
- 132:
- 133:
- 134: def draft_layer_off(cfg: dict) -> bool:
- 135:     """The run config says the draft layer is off: the app's own switch (`"mtp": false`, strata_control/draft_layer.py) or the sidecar's mode word `off` (unless `"drafting": "dflash2"` explicitly chose DFlash2 over MTP)."""
- 136:     from strata_control import draft_layer, qwen4_family
- 137:     if draft_layer.is_off(cfg):
- 138:         return True
- 139:     if str((cfg or {}).get("drafting") or "").strip().lower() == "dflash2":
- 140:         return False
- 141:     return str((cfg or {}).get(qwen4_family.MTP_MODE_KEY) or "").lower() == "off"
- 142:
- 143:
- 144: def mmproj_gone(cfg: dict) -> bool:
- 145:     """The run config's picture file (the "vision" section's mmproj) is named but not on the disk."""
- 146:     section = (cfg or {}).get("vision")
-PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== qwen4_kind.py: final draft handling ====="
+===== 3. DFlash2 启动日志 =====
+PS C:\Users\sky12> Select-String -Path $Log -Pattern "dflash2|draft-model|draft-tap|drafting|draft|mtp|error|warning" |
+>> Select-Object -Last 100
 
-===== qwen4_kind.py: final draft handling =====
-PS C:\Users\sky12> for ($i = 380; $i -le 405; $i++) {
->>     "{0,4}: {1}" -f ($i + 1), $Lines[$i]
->> }
- 381:         for path in qwen4_family.required_files_missing(args):          # what the model cannot start without: said plainly (the engine would only say "cannot open")
- 382:             print(f"[strata] Qwen4-35B-A3B: {MISSING_REQUIRED_NOTE.format(Path(path).name)}", flush=True)
- 383:     mtp = cfg.get(qwen4_family.MTP_CONFIG_KEY)
- 384:     df2_active = any(args[i] == "--draft" and i + 1 < len(args) and args[i + 1] == "dflash2" for i in range(len(args)))
- 385:     if not mtp and main_conv and not draft_layer_off(cfg) and not df2_active and "--pack" in args[:-1]:
- 386:         # #10362: recover existing main/<tier>/mtp/rt runtime on disk if an upgraded/Docker config omitted qwen4_mtp
- 387:         cand = Path(str(args[args.index("--pack") + 1])).parent / "mtp" / "rt"
- 388:         if cand.is_dir() and qwen4_family.mtp_files_missing(cand, main=True) is None:
- 389:             mtp = str(cand)
- 390:     if draft_layer_off(cfg):                                            # the draft layer is OFF (the app's switch "mtp": false, or the mode word): authoritative over a sidecar key or flags an earlier On left behind
- 391:         mtp = None
- 392:         if df2_active:
- 393:             from strata_control import drafting
- 394:             args = _without(drafting.strip_draft_flags(args), ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
- 395:             df2_active = False
- 396:         elif any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
- 397:             args = _without(args, ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
- 398:     if df2_active:
- 399:         mtp = None
- 400:     if mtp and str(cfg.get(qwen4_family.MTP_MODE_KEY) or "auto").lower() != "off":
- 401:         gone = qwen4_family.mtp_files_missing(mtp, gguf=qwen4_family.is_gguf_build(build), metal=metal or be == "metal", main=main_conv)       # the Metal engine reads mtp-q2_0.gguf beside the runtime folder; main-route tiers read <rt>/{dense.bin,dense.txt,experts.txt} + strata_file
- 402:         if gone:                                                        # a derived file setup marked done is not there any more (deleted, cleaned, moved): the optional layer is left out, the model starts
- 403:             if announce:
- 404:                 print(f"[strata] Qwen4-35B-A3B: {MAC_NO_DRAFT_NOTE if be == 'metal' else MISSING_MTP_NOTE}", flush=True)
- 405:             mtp = None
- 406:             if any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:32:strata generate: expert cache auto: 10.8
+6 GiB free, 1280 MiB reserved (+0 MiB for the draft head, +192 MiB for what is allocated after the cache) -> 6056 slots
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:75:strata serve: after the expert cache was
+ written 1484 MiB were free; 52 MiB were taken since (priced: 0 MiB of draft head and buffers + 192 MiB for the rest),
+52 MiB of it for the rest
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:77:strata verify: captured the 1-token wind
+ow (upload no error, sync no error) in 13.5 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:79:strata verify: captured the 2-token wind
+ow (upload no error, sync no error) in 10.0 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:81:strata verify: captured the 3-token wind
+ow (upload no error, sync no error) in 8.4 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:83:strata verify: captured the 4-token wind
+ow (upload no error, sync no error) in 8.5 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:85:strata verify: captured the 12-token win
+dow (upload no error, sync no error) in 10.8 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:88:strata serve: --lookup-max-t 12: MTP win
+dows up to 2 tokens, window sizes 1,2,3,4,12
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:92:strata serve: prompt 33 tokens = 0 reuse
+d + 33 read in 236 ms (140.0 tok/s), 256 generated in 2125 ms (120.5 tok/s), drafts accepted 9 of 27, 1 checkpoints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:98:strata serve: suffix drafts: 9 windows,
+9 of 27 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:100:strata serve: prompt 42 tokens = 0 reus
+ed + 42 read in 138 ms (303.6 tok/s), 512 generated in 4038 ms (126.8 tok/s), drafts accepted 27 of 68, 1 checkpoints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:106:strata serve: suffix drafts: 28 windows
+, 27 of 68 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:108:strata serve: prompt 60 tokens = 0 reus
+ed + 60 read in 265 ms (226.4 tok/s), 913 generated in 6934 ms (131.7 tok/s), drafts accepted 10 of 41, 1 checkpoints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:114:strata serve: suffix drafts: 41 windows
+, 10 of 41 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:119:strata serve: prompt 73 tokens = 0 reus
+ed + 73 read in 406 ms (179.7 tok/s), 7884 generated in 54393 ms (144.9 tok/s), drafts accepted 1412 of 3020, 1 checkpo
+ints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:125:strata serve: suffix drafts: 1264 windo
+ws, 1412 of 3020 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:157:strata generate: expert cache auto: 10.
+86 GiB free, 1280 MiB reserved (+0 MiB for the draft head, +192 MiB for what is allocated after the cache) -> 6056 slot
+s
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:202:strata serve: after the expert cache wa
+s written 1535 MiB were free; 71 MiB were taken since (priced: 0 MiB of draft head and buffers + 192 MiB for the rest),
+ 71 MiB of it for the rest
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:204:strata verify: captured the 1-token win
+dow (upload no error, sync no error) in 11.5 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:206:strata verify: captured the 2-token win
+dow (upload no error, sync no error) in 8.6 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:208:strata verify: captured the 3-token win
+dow (upload no error, sync no error) in 9.0 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:210:strata verify: captured the 4-token win
+dow (upload no error, sync no error) in 8.2 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:216:strata serve: prompt 4489 tokens = 0 re
+used + 4489 read in 1189 ms (3774.4 tok/s), 2296 generated in 18357 ms (125.1 tok/s), drafts accepted 52 of 243, 1 chec
+kpoints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:222:strata serve: suffix drafts: 134 window
+s, 52 of 243 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:225:strata serve: prompt 6911 tokens = 4485
+ reused + 2426 read in 733 ms (3311.4 tok/s), 2744 generated in 20716 ms (132.5 tok/s), drafts accepted 163 of 620, 2 c
+heckpoints
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:231:strata serve: suffix drafts: 311 window
+s, 163 of 620 drafts accepted
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:263:strata generate: expert cache auto: 10.
+86 GiB free, 1280 MiB reserved (+0 MiB for the draft head, +192 MiB for what is allocated after the cache) -> 6056 slot
+s
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:292:FileExpertSource: WARNING: 71 of 888 le
+ndable slots (8%) will read their experts from the pack during a long prompt; expect a slower prompt read on 50K+ token
+ prompts (one measurement: 18% uncovered cost 26%). Free more RAM for the automatic RAM copy (the lend region comes aft
+er the ranked experts) and restart; the line above should read N of N.
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:294:strata generate: WARNING: a prompt chun
+k of 4096 tokens lends 888 cache slots to the prompt path, but only 817 of their experts fit in RAM: the others are rea
+d from the SSD on every chunk, and prompts can read ~3x slower than with --prefill auto (#669). A larger automatic RAM
+copy (the lend region comes after the ranked experts), or a smaller --prefill, keeps them all in RAM
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:308:strata serve: after the expert cache wa
+s written 1535 MiB were free; 45 MiB were taken since (priced: 0 MiB of draft head and buffers + 192 MiB for the rest),
+ 45 MiB of it for the rest
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:310:strata verify: captured the 1-token win
+dow (upload no error, sync no error) in 10.8 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:312:strata verify: captured the 2-token win
+dow (upload no error, sync no error) in 9.0 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:314:strata verify: captured the 3-token win
+dow (upload no error, sync no error) in 9.5 ms
+AppData\Local\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log:316:strata verify: captured the 4-token win
+dow (upload no error, sync no error) in 11.3 ms
+
+
 PS C:\Users\sky12>
