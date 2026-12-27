@@ -1,1102 +1,147 @@
-PS C:\Users\sky12> Write-Host "`n===== 1. DFlash2 decision functions ====="
+PS C:\Users\sky12> $DraftLayer = "$Strata\terminal\0.1.96\strata_control\draft_layer.py"
+PS C:\Users\sky12>
+PS C:\Users\sky12> Write-Host "`n===== draft_layer.py: is_off ====="
 
-===== 1. DFlash2 decision functions =====
-PS C:\Users\sky12> Select-String -Path $Drafting `
->>   -Pattern "def decide|def qwen4_wants_selq4|def qwen4_hardware_support|def engine_reads_qwen4_dflash2|def apply|drafting_mode|cfg.get\(.drafting" `
->>   -Context 4,16
+===== draft_layer.py: is_off =====
+PS C:\Users\sky12> Select-String -Path $DraftLayer `
+>>     -Pattern "def is_off|mtp|drafting" `
+>>     -Context 4,8
 
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1064:        return qwen4_hip_df2_window(archs)
-is not None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1065:    return qwen4_cuda_arch_ok(be, archs)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1066:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1067:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1068:def engine_reads_qwen4_dflash2(exe: str | o
-s.PathLike[str] | None) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1069:    """Does the installed engine binary at
-`exe` report Qwen4 DFlash2 capability?
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1070:    - `strata` (every build; 0.2.34: the .s
-trata tiers run on it too, no package holds `strata-q4-lite`): binary carries both `--draft-tap` and the 512-wide Qwen4
- DF2P geometry loader (`512-wide GEMM tiles`).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1071:    - `exe is None`: True (no binary to rej
-ect; hardware gate `qwen4_cuda_arch_ok` decides)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1072:    if not exe:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1073:        return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1074:    text = str(exe)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1075:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1076:        from strata_control import engine_c
-omponent as ec
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1077:        if ec.is_reference(text):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1078:            resolved = ec.resolve_reference
-(text)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1079:            if resolved is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1080:                return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1081:            path = Path(resolved)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1082:        else:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1083:            path = Path(text)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1084:        stat = path.stat()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1127:QWEN4_METAL_WINDOW = 4
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1128:QWEN4_METAL_CONF = 0.35
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1129:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1130:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1131:def qwen4_hardware_support(backend: str | N
-one, archs: Any = None, model_name: str | None = None, *,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1132:                           engine: str | os
-.PathLike[str] | None = None) -> Support:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1133:    """Can this computer run Qwen4 DFlash2,
- and what was measured on this card? NVIDIA CUDA sm_75+ or Intel Arc SYCL with a capable engine."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1134:    if not qwen4_arch_ok(backend, archs):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1135:        return Support(False, "none", "")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1136:    exe = installed_qwen4_engine_exe(model_
-name, backend) if engine is None else engine
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1137:    if exe is not None and not engine_reads
-_qwen4_dflash2(exe):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1138:        return Support(False, "none", "")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1139:    if str(backend or "").strip().lower() =
-= "metal":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1140:        return Support(True, "tested", LINE
-_TESTED)               # MAC-DF2, M5 Max, both Mac routes: about as fast as the MTP, faster on some text and slower on
-others
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1141:    arch = first_arch(archs)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1142:    if arch in QWEN4_TESTED_ARCHS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1143:        return Support(True, "tested", LINE
-_TESTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1144:    if arch in QWEN4_SLOWER_ARCHS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1145:        return Support(True, "slower", LINE
-_SLOWER)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1146:    return Support(True, "untested", LINE_U
-NTESTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1147:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1174:        return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1175:    return engine_reads_selector_q4(exe)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1176:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1177:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1178:def qwen4_wants_selq4(exe: str | os.PathLik
-e[str] | None = None, *, vram_mib: float | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1179:                      backend: str | None =
- None, archs: Any = None) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1180:    """Whether Qwen4-35B-A3B DFlash2 should
- prefer the Q4_0-selector pack over the BF16-selector pack (#10459).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1181:    Uses BF16 selector by default on >= 16
-GB cards and unified memory (Metal / Strix Halo / DGX Spark);
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1182:    uses Q4_0 selector only on tight <= 12
-GB discrete cards where ~174 MiB VRAM matters more."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1183:    be = str(backend or "").strip().lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1184:    if be == "metal":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1185:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1186:    arch_words = {str(a).strip().lower() fo
-r a in (archs or ())}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1187:    if arch_words & {"sm_121", "gfx1151", "
-gfx1150", "gfx1103"}:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1188:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1189:    if vram_mib is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1190:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1191:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1192:        if float(vram_mib) >= QWEN4_SELQ4_M
-AX_VRAM_MIB:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1193:            return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1194:    except (TypeError, ValueError):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2257:    named = asked == "dflash2" or (asked ==
- "auto" and auto_dflash2_named(backend, archs, model_name, family))      # the Coder on a card where Auto is DFlash2 (A
-UTO_DFLASH2_NAMED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2258:    return "dflash2" if can_run_dflash2(mod
-el_name, family, backend, archs, named=named, pack=pack) else "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2259:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2260:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2261:def decide(mode: Any, *, klass: str = "othe
-r", model_name: str | None = None, family: str | None = None, data_dir: str | Path | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2262:           backend: str | None = None, arch
-s: Any = None, mtp_here: bool | None = None, blocked: bool = False, vocab_here: bool = True,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2263:           args: list[Any] | None = None, v
-ram_mib: float | None = None, slots_none: bool = False, pack: str | Path | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2264:           mtp_dropped: bool = False, tap:
-str | None = None, engine: str | os.PathLike[str] | None = None) -> Decision:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2265:    """The drafter a start uses. Never rais
-es. ``slots_none`` (slots_draft_nothing of the start's arguments and request count; False when the caller cannot know i
-t): the reason for a
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2266:    DFlash2 that is not available here is N
-ONE_IN_SLOTS instead of NOT_HERE, so the plan says what the server says. One drafter, never two. A choice that cannot b
-e applied becomes the other drafter when that one is on this computer,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2267:    else none, with a note in plain words.
-``mtp_here`` says whether the MTP layer is on disk (None: not known, taken as there), ``blocked`` that this start is a
-layer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2268:    split or has several requests at once (
-see blocked_by), ``vocab_here`` that the draft vocabulary DFlash2 needs is there. ``klass`` is not used any more (Auto
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2269:    does not depend on the kind of card) an
-d stays only so the callers keep working. ``pack`` pins the person's own runtime file instead of the automatic selectio
-n
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2270:    (a run config's own DFlash2 pack, custo
-m_pack): its exact file is what must be there, and its presence also lifts the model-family gate. ``tap``: which tensor
- of
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2271:    each target layer that pack reads (TAP_
-STYLES; ``block-input`` adds ``--draft-tap block-input``)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2272:    asked = normalize(mode)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2273:    if asked == "off":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2274:        return Decision(asked, "off")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2275:    if pack is None and is_qwen4_model(mode
-l_name, family, args=args):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2276:        have_mtp = mtp_here is not False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2277:        if asked in ("mtp", "dflash2") and
-qwen4_sycl_nofit(backend, model_name, vram_mib, asked):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2488:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2489:    def option(flag: str) -> str | None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2490:        return _flag_value(mine, flag) or _
-flag_value(args, flag)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2491:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2492:    mode = normalize(cfg.get("drafting"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2493:    pack = option("--draft-model")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2494:    if not pack or (mode == "auto" and opti
-on("--draft") != "dflash2"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2495:        return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2496:    if mode == "auto" and request_count(arg
-s, slots) > 1:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2497:        return None  # Auto keeps MTP / pla
-in when parallel > 1 (owner, 2026-12-16: the default)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2498:    if mode == "auto":  # --draft dflash2 w
-as given explicitly
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2499:        mode = "dflash2"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2500:    if any(str(value or "").lower() in ("q4
-_lite", "qwen4exp_q4_lite") for value in
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2501:           (family, cfg.get("family"), cfg.
-get("geometry"), cfg.get("arch"), cfg.get("model_name"))):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2502:        return mode
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2503:    if cfg.get("exe") == "component:strata-
-q4-lite" or re.search(r"(?:^|/)qwen4-35b-a3b(?:$|[-_.])", str(cfg.get("model_name") or ""), re.I):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2504:        return mode
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2505:    native = option("--native")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2506:    directory = Path(cfg.get("cwd") or ".")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2507:    facts = gguf_facts(directory / native)
-if native else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2508:    if facts:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2513:            return mode
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2514:    return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2515:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2516:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2517:def apply(cfg: dict[str, Any], *, klass: st
-r = "other", data_dir: str | Path | None = None, family: str | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2518:          backend: str | None = None, archs
-: Any = None, vram_mib: float | None = None, split: bool = False, slots: int = 0,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2519:          engine: str | os.PathLike[str] |
-None = None, stages: int = 1) -> Decision:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2520:    """Put the config's ``"drafting"`` choi
-ce on its engine arguments (in place): ONE drafter's options and none of the other's. DFlash2: no ``--mtp``, no MTP opt
-ion,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2521:    ``--draft dflash2 --draft-model <pack>
---draft-fallback none --mtp-draft-vocab <file> --spec W --draft-conf C`` (W = window_for: 8 on Strix Halo and on cc 12.
-0 with >= 48 GB, else 6); the person's own ``--spec`` or ``--draft-conf``
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2522:    in ``user_args`` stays, as does an expl
-icit ``--draft-model`` path. C is 0.35 where the card holds most experts and higher where fewer slots fit (conf_for_slo
-ts): from the person's own ``--expert-cache N``,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2523:    else from ``vram_mib``, the memory of t
-he one card (None: several cards, a shared-memory chip, unknown: 0.35). MTP: the arguments without any DFlash2 option.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2524:    ``off``: neither (the draft layer's own
- switch, ``"mtp": false``). ``slots`` says that this start serves several requests at
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2525:    once: with Auto that is the MTP, said i
-n one line (except the one class of slot_drafts_by_default: 2 requests on one large Blackwell card holding every expert
-, where it is
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2526:    DFlash2 with a drafter per request); wi
-th DFlash2 chosen by name it is DFlash2 with a drafter per request (blocked_by ``named``; ``split``, a layer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2527:    split over several cards, is ignored: D
-Flash2 runs on it). A config from before this rule that names both drafters starts with the one chosen.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2528:    A config that names its own DFlash2 pac
-k (``"draft_model"`` / ``"dflash2": {"pack": ...}``, custom_pack) uses that exact file, whatever the model is
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2529:    called or which family it is: the famil
-y gate does not apply, the pinned pack, the tuned fallbacks and the conversion are not consulted, and its file is
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2530:    checked by custom_pack_ok (whole, uncha
-nged) instead of against the pinned bytes. ``"dflash2": {"tap": "block-input"}`` (or ``"draft_tap"``) adds
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2531:    ``--draft-tap block-input``: the pack r
-eads the next layer's input after its hyper-connection mix and norm (a Qwen4-style checkpoint), not the layer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2532:    output the pinned packs read. Nothing e
-lse about the start changes: the window, the confidence and the vocabulary keep their usual rules (a ``--spec`` /
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2533:    ``--draft-conf`` / ``--mtp-draft-vocab`
-` in ``user_args`` stays the person's own).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2534:    `engine` is the engine program that wil
-l start (None: not known, the usual flags): an engine that only takes `--mtp DIR` for the vocabulary gets that
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2535:    (still without the MTP layer), and an e
-ngine without `--draft-fallback` gets no DFlash2 flag at all (the MTP, said in one line)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2536:    args = [str(a) for a in cfg.get("args")
- or []]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2537:    if normalize(cfg.get("drafting")) == "m
-anual":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2538:        # The caller supplies all draft fla
-gs, including a model-specific pack.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2539:        return Decision("manual", "dflash2"
- if _flag_value(args, "--draft") == "dflash2" else "mtp")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2540:    if cfg.get("split_engine_note") and _fl
-ag_value(args, "--draft") == "dflash2":   # the all-cards split engine started with DFlash2 as its drafter (split_engin
-e.split_config): its flags are its own, nothing is added or taken out
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2541:        return Decision("dflash2", "dflash2
-")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2542:    mine = cfg.get("user_args") or []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2543:    q4_mode = q4_lite_draft_mode(cfg, famil
-y, slots=slots)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2544:    if q4_mode is not None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2545:        from . import user_args
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2546:        args = user_args.merge(args, cfg.ge
-t("user_args"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2547:        if q4_mode in ("off", "mtp"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2548:            base = strip_draft_flags(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2549:            cfg["args"] = strip_mtp_flags(b
-ase) if q4_mode == "off" else base
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2550:            cfg["mtp"] = q4_mode == "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2551:            return Decision(q4_mode, q4_mod
-e)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2552:        form = engine_form(engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2553:        if backend == "sycl" and form == FO
-RM_FILE:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2594:        # the name is not one setup writes:
- what the FILE is decides (a renamed Flash-Next file, a hand-written config, a feed model under its own name); Coder, N
-VFP4 and Swift stay out by name
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2595:        fit = file_fit(args, data_dir, pack
-=named_pack) if family is None and not _EXCLUDED_NAME.search(str(name or "")) else ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2596:        if fit == "fits":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2597:            name = known_name_of_file(args)
- or FILE_FITS_AS        # a file that is exactly a known set gets that set's table entry; any other the general default
-s
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2598:    named = normalize(cfg.get("drafting"))
-== "dflash2" or (normalize(cfg.get("drafting")) == "auto" and auto_dflash2_named(backend, archs, name, family))     # t
-he Coder under Auto on an AUTO_DFLASH2_NAMED card
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2599:    if not supported_model(name, family, na
-med=named, pack=named_pack):     # another model: its drafting is not this choice's business (Swift, NVFP4, Qwen3.6, th
-e Coder under Auto elsewhere...)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2600:        asked = normalize(cfg.get("drafting
-"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2601:        if asked == "off" or cfg.get("mtp")
- is False:            # no drafter for this model (its draft layer is off, or a feed model whose entry says drafter: no
-ne): say so, start none
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2602:            # "mtp": false: the server's ow
-n draft-layer step takes the layer out (and says so); "drafting": "off" alone: taken out here
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2603:            cfg["args"] = strip_draft_flags
-(args) if cfg.get("mtp") is False else strip_mtp_flags(strip_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2604:            return Decision(asked, "off")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2605:        if asked in ("mtp", "dflash2") and
-is_qwen4_model(name, family, args=args, cfg=cfg) and qwen4_sycl_nofit(backend, name, vram_mib, asked):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2606:            cfg["mtp"] = False
-                       # Intel Arc: the build does not fit the card with the drafter the person named: plain + lookup,
-never a drafter that changes the answers
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2607:            cfg["args"] = strip_mtp_flags(s
-trip_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2608:            return Decision(asked, "off", Q
-WEN4_SYCL_NOFIT)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2609:        if asked == "dflash2" and is_qwen4_
-model(name, family, args=args, cfg=cfg):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2610:            data = Path(data_dir) if data_d
-ir else (data_dir_of(args) or default_data_dir())
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2611:            form = engine_form(engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2612:            vocab = vocab_path(args, data)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2613:            if form == FORM_DIR and vocab i
-s not None and vocab.name != VOCAB_NAME:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2614:                vocab = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2615:            clean_args = strip_draft_flags(
-args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2616:            blocked_q4 = blocked_by(clean_a
-rgs, split=split, slots=slots, named=True, backend=backend) or form == FORM_NONE
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2662:    vocab = vocab_path(args, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2663:    form = engine_form(engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2664:    if form == FORM_DIR and vocab is not No
-ne and vocab.name != VOCAB_NAME:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2665:        vocab = None
-                   # `--mtp DIR` can only name DIR/draft_vocab.bin
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2666:    mode = cfg.get("drafting")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2667:    if cfg.get("mtp") is False and normaliz
-e(mode) == "auto":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2668:        mode = "off"
-                   # "Draft layer (MTP)" turned off by the person, and no drafter chosen since: no drafter
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2669:    tap = custom_tap(cfg) or (_flag_value(m
-ine, "--draft-tap") or None)     # which tensor of each target layer the pack reads (block-input for a Qwen4-style chec
-kpoint)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2670:    slot_drafts = slot_drafts_by_default(mo
-de, backend=backend, archs=archs, vram_mib=vram_mib, args=args, slots=slots, split=split,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2671:                                         dr
-after_here=vocab is not None and form != FORM_NONE and (pack_ready(None, named_pack) if named_pack is not None else dra
-fter_ready(data_dir, name, backend)))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2672:    decision = decide(mode, model_name=name
-, family=family, data_dir=data_dir, backend=backend, archs=archs,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2673:                      mtp_here=mtp_here, bl
-ocked=blocked_by(strip_draft_flags(args), split=split, slots=slots, named=normalize(mode) == "dflash2", backend=backend
-, slot_drafts=slot_drafts) or form == FORM_NONE,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2674:                      vocab_here=vocab is n
-ot None, args=strip_mtp_flags(strip_draft_flags(args)), vram_mib=vram_mib,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2675:                      slots_none=slots_draf
-t_nothing(args, slots), pack=named_pack, tap=tap,     # request slots with no --batch-mtp draft nothing: say that, not
-"DFlash2 isn't available in this mode" (MTP slot drafts keep that line)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2676:                      mtp_dropped=batch_mtp
-_dropped(args, slots, stages))                # --batch-mtp on a layer split with pipelined groups: the engine drops it
-, same line
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2677:    pack = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2678:    fallback_tuned = False
-                   # the tuned pack stands in for a missing stock pack (#5810): the stock pack's conf, not the tuned pa
-ck's measured one
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2679:    if decision.drafter == "dflash2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2680:        qualifies = tuned_applies(backend,
-name, archs, args=strip_mtp_flags(strip_draft_flags(args)), vram_mib=vram_mib)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2681:        pack = named_pack if named_pack is
-not None else pack_path(data_dir, engine, model_name=name, backend=backend, tuned=qualifies)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2682:        if named_pack is None and not quali
-fies and Path(pack) != tuned_path(data_dir, tuned_variant(backend, name)) and not pack_ready(data_dir):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2691:        cfg["args"] = strip_mtp_flags(strip
-_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2692:        cfg["mtp"] = False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2693:    elif decision.drafter == "mtp":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2694:        cfg["args"] = strip_draft_flags(arg
-s)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2695:        if cfg.get("drafting") is not None
-and normalize(cfg.get("drafting")) != "off" and cfg.get("mtp") is False:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2696:            cfg["mtp"] = True
-                   # an explicit drafter choice overrides an older "mtp": false
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2697:    else:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2698:        base = strip_mtp_flags(strip_draft_
-flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2699:        vocab, vocab_line = auto_vocab(cfg,
- args, vocab, form, data_dir, pack=named_pack)         # the person's own choice, else the computer's language, else th
-e default
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2700:        decision.vocab = vocab_line
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2701:        flags = list(engine_flags(pack, voc
-ab, form, tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2702:        kept_conf = _flag_value(mine, "--dr
-aft-conf")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2703:        tuned_conf = tuned_conf_for(backend
-, name) if Path(pack) == tuned_path(data_dir, tuned_variant(backend, name)) and not fallback_tuned else None     # Meta
-l: the conf the tuned pack was measured with; CUDA / HIP: None, the backend's own conf stays
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2704:        held = slots_of(base, vram_mib)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2705:        tuned_here = Path(pack) == tuned_pa
-th(data_dir, tuned_variant(backend, name)) and not fallback_tuned
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2706:        card_conf = big_blackwell_conf_for(
-backend, name, archs, vram_mib, held) if tuned_here else None      # large-VRAM Blackwell, IQ3_S, tuned pack: the measu
-red 0.55; Strix keeps 0.35 and only widens the window
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2707:        flags[flags.index("--draft-conf") +
- 1] = kept_conf if kept_conf is not None else f"{tuned_conf if tuned_conf is not None else card_conf if card_conf is no
-t None else conf_for(backend, held):g}"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2708:        kept_spec = _flag_value(mine, "--sp
-ec")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2709:        if kept_spec is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2710:            flags[flags.index("--spec") + 1
-] = str(window_for(backend, archs, vram_mib, held))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2711:            base = _without_flag(base, "--s
-pec")              # the DFlash2 window; the person's own --spec stays
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:1:"""The draft layer (MTP) switch of a model'
+s run config.
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:2:
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:3:``"mtp": false`` in a model's run config (s
+trata-<model>.json) starts the engine without the draft layer.  The key is the
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:4:person's: setup keeps it when it writes the
+ file again (setup.carry_over), the app's Models settings and `strata launch --mtp off`
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:5:write it, and every start applies it (serve
+/server.py engine_args), so a setup run that puts ``--mtp <folder>`` back into
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:6:the engine arguments cannot bring the draft
+ layer back.
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:7:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:8:What the draft layer costs, in plain words:
+ about 1 GB of graphics memory.  Its weights are the files in the model data
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:9:folder's ``mtp/rt`` (0.7 GB of experts and
+0.1 GB of dense weights, 786 MiB), the engine sets aside another 218 MiB for its
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:10:draft head on a 12 GB card ("expert cache
+auto: ... +218 MiB for the draft head"), and its own conversation memory grows with
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:11:the context (with a pinned copy of that in
+ RAM when the context streams).  The expert cache gets what is left, so every GB here
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:12:is a GB less of cached experts.  It buys s
+peed (about twice as many words per second on a
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:13:card that holds the model) and costs that
+room in the expert cache, so on a small card or a PC with little RAM the saving can be
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:14:worth more than the speed.
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:15:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:16:Without it the engine still guesses ahead
+from the text already in the conversation (``--spec`` with prompt lookup), which is
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:17:why ``--spec`` stays and only the draft la
+yer's own options go: ``--mtp``, ``--spec-min-p`` (the draft layer's confidence
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:18:threshold) and ``--batch-mtp`` (the draft
+layer per request).
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:19:"""
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:20:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:21:from __future__ import annotations
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:22:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:23:from typing import Any
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:24:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:25:#: engine options that exist only because
+of the draft layer: flag -> takes a value
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:26:MTP_FLAGS = {"--mtp": True, "--spec-min-p"
+: True, "--spec-long-ctx": True, "--batch-mtp": False}
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:27:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:28:
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:29:def is_off(cfg: dict[str, Any] | None) ->
+bool:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:30:    """True when the run config says the d
+raft layer is off (only an explicit ``false``; absent or true: on)."""
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:31:    return isinstance(cfg, dict) and cfg.g
+et("mtp") is False
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:32:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:33:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:34:def strip(args: list[Any]) -> tuple[list[s
+tr], list[str]]:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:35:    """(the arguments without the draft la
+yer's options, the flags that were removed)."""
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:36:    out: list[str] = []
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:37:    removed: list[str] = []
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:38:    items = [str(a) for a in args]
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:39:    i = 0
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:40:    while i < len(items):
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:41:        a = items[i]
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:42:        if a in MTP_FLAGS:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:43:            removed.append(a)
+> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:44:            i += 2 if MTP_FLAGS[a] and i +
+ 1 < len(items) and not items[i + 1].startswith("--") else 1
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:45:            continue
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:46:        out.append(a)
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:47:        i += 1
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:48:    return out, removed
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:49:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:50:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:51:def apply(cfg: dict[str, Any]) -> list[str
+]:
+  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\draft_layer.py:52:    """Takes the draft layer's options out
+ of ``cfg["args"]`` when the config has it off; returns the flags removed."""
 
 
 PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== 2. Qwen4 DFlash2 decision path ====="
+PS C:\Users\sky12> Write-Host "`n===== qwen4_kind.py: draft_layer_off ====="
 
-===== 2. Qwen4 DFlash2 decision path =====
-PS C:\Users\sky12> Select-String -Path $Drafting `
->>   -Pattern "asked == .dflash2.|asked in|qwen4_mtp_here|qwen4_hardware_support|engine_reads_qwen4_dflash2|qwen4_pack_path|engine_flags" `
->>   -Context 5,12
-
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1054:    return min(wins) if found and all(w is
-not None for w in wins) else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1055:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1056:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1057:def qwen4_arch_ok(backend: str | None, arch
-s: Any = None) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1058:    """Qwen4 DFlash2 backend/architecture g
-ate: NVIDIA CUDA sm_75+, Intel Arc SYCL, Apple silicon (Metal), or an AMD class of QWEN4_HIP_DF2_CLASSES, gated by the
-binary
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1059:    capability probe (engine_reads_qwen4_df
-lash2: a Mac engine from before MAC-DF2 has no Qwen4 geometry marker and is not offered it)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1060:    be = str(backend or "").strip().lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1061:    if be in ("sycl", "metal"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1062:        return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1063:    if be == "hip":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1064:        return qwen4_hip_df2_window(archs)
-is not None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1065:    return qwen4_cuda_arch_ok(be, archs)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1066:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1067:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1068:def engine_reads_qwen4_dflash2(exe: str | o
-s.PathLike[str] | None) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1069:    """Does the installed engine binary at
-`exe` report Qwen4 DFlash2 capability?
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1070:    - `strata` (every build; 0.2.34: the .s
-trata tiers run on it too, no package holds `strata-q4-lite`): binary carries both `--draft-tap` and the 512-wide Qwen4
- DF2P geometry loader (`512-wide GEMM tiles`).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1071:    - `exe is None`: True (no binary to rej
-ect; hardware gate `qwen4_cuda_arch_ok` decides)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1072:    if not exe:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1073:        return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1074:    text = str(exe)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1075:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1076:        from strata_control import engine_c
-omponent as ec
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1077:        if ec.is_reference(text):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1078:            resolved = ec.resolve_reference
-(text)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1079:            if resolved is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1080:                return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1126:#: the greedy ids can differ from the plain
- decode (the same flip appears with the MTP at --spec 6, so it is the engine's window, not the drafter); 4 and below we
-re identical on every case.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1127:QWEN4_METAL_WINDOW = 4
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1128:QWEN4_METAL_CONF = 0.35
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1129:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1130:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1131:def qwen4_hardware_support(backend: str | N
-one, archs: Any = None, model_name: str | None = None, *,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1132:                           engine: str | os
-.PathLike[str] | None = None) -> Support:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1133:    """Can this computer run Qwen4 DFlash2,
- and what was measured on this card? NVIDIA CUDA sm_75+ or Intel Arc SYCL with a capable engine."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1134:    if not qwen4_arch_ok(backend, archs):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1135:        return Support(False, "none", "")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1136:    exe = installed_qwen4_engine_exe(model_
-name, backend) if engine is None else engine
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1137:    if exe is not None and not engine_reads
-_qwen4_dflash2(exe):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1138:        return Support(False, "none", "")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1139:    if str(backend or "").strip().lower() =
-= "metal":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1140:        return Support(True, "tested", LINE
-_TESTED)               # MAC-DF2, M5 Max, both Mac routes: about as fast as the MTP, faster on some text and slower on
-others
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1141:    arch = first_arch(archs)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1142:    if arch in QWEN4_TESTED_ARCHS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1143:        return Support(True, "tested", LINE
-_TESTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1144:    if arch in QWEN4_SLOWER_ARCHS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1145:        return Support(True, "slower", LINE
-_SLOWER)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1146:    return Support(True, "untested", LINE_U
-NTESTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1147:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1148:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1149:def qwen4_target_path(data_dir: str | Path)
- -> Path:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1194:    except (TypeError, ValueError):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1195:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1196:    return qwen4_engine_reads_selq4(exe)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1197:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1198:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1199:def qwen4_pack_path(data_dir: str | Path, e
-ngine: str | os.PathLike[str] | None = None, *,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1200:                    vram_mib: float | None
-= None, backend: str | None = None, archs: Any = None) -> Path:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1201:    if qwen4_wants_selq4(engine, vram_mib=v
-ram_mib, backend=backend, archs=archs):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1202:        if qwen4_converted_ok(data_dir):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1203:            return qwen4_converted_path(dat
-a_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1204:        if qwen4_pack_ok(data_dir) or _here
-(qwen4_target_path(data_dir)):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1205:            return qwen4_target_path(data_d
-ir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1206:        return qwen4_converted_path(data_di
-r)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1207:    if qwen4_pack_ok(data_dir) or _here(qwe
-n4_target_path(data_dir)):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1208:        return qwen4_target_path(data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1209:    if qwen4_converted_ok(data_dir) and qwe
-n4_engine_reads_selq4(engine):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1210:        return qwen4_converted_path(data_di
-r)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1211:    if qwen4_converted_ok(data_dir):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1603:    except (OSError, ValueError):
-       # unreadable, or an empty file (mmap refuses it)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1604:        return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1605:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1606:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1607:#: Intel Arc, a .strata tier (Compact / Bal
-anced / Ultra): the SYCL strata-q4-lite parser takes `--draft --draft-model --draft-conf --draft-tap --draft-vocab --dr
-aft-cap --dflash2` but NOT the `--draft-fallback none`
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1608:#: and `--mtp-draft-vocab FILE` that engine
-_flags() writes (it answers "unknown option --draft-fallback", exit 2), although its `--features` says dflash2=1.  So a
- DFlash2 picked by name on such an engine starts what Auto
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1609:#: starts for that build (the draft layer w
-here Auto uses it, else plain + lookup) and says so.  Decided from the program itself (engine_form), not from the backe
-nd alone: a SYCL engine that has the flags gets DFlash2.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1610:QWEN4_SYCL_TIER_DF2 = "DFlash2 is not avail
-able for the Strata builds on Intel Arc yet"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1611:QWEN4_SYCL_TIER_DF2_MTP = QWEN4_SYCL_TIER_D
-F2 + "; this start uses the draft layer (MTP) instead"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1612:QWEN4_SYCL_TIER_DF2_PLAIN = QWEN4_SYCL_TIER
-_DF2 + "; this start is plain with lookup, as Auto starts this build on this card"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1613:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1614:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1615:def sycl_tier_df2_unflagged(backend: str |
-None, engine: str | os.PathLike[str] | None, tier: bool) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1616:    """Intel Arc only: is this a .strata ti
-er whose engine program (the one that will start) lacks the flags of a DFlash2-alone start (engine_form == FORM_NONE)?
- An engine nobody can read (no path, a reference that does
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1617:    not resolve, an unreadable file) is not
- known to lack them: False, what it did before.  Never raises."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1618:    if not tier or not engine or str(backen
-d or "").strip().lower() != "sycl":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1619:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1620:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1628:        return engine_form(text) == FORM_NO
-NE
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1629:    except Exception:
-                # noqa: BLE001
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1630:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1631:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1632:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1633:def engine_flags(pack: str | Path, vocab: s
-tr | Path | None = None, form: str | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1634:                 tap: str | None = None, en
-gine: str | os.PathLike[str] | None = None) -> tuple[str, ...]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1635:    """The engine arguments of a DFlash2 st
-art: the drafter, its file, no MTP layer, the draft vocabulary, the window and the confidence. The vocabulary is
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1636:    `--mtp-draft-vocab FILE`, or for an eng
-ine that only knows `--mtp DIR` (`form` FORM_DIR) the folder that holds it: the MTP layer is still not loaded.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1637:    `tap`: which tensor of each target laye
-r the pack reads (TAP_STYLES); None is the engine's own choice and adds no flag, ``block-input``
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1638:    adds ``--draft-tap block-input`` (a con
-fig-named pack whose checkpoint was trained on the layer input).  An explicit ``output`` (the config's or the
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1639:    person's own word) is passed as ``--dra
-ft-tap output``: the engine picks block-input by itself for a Qwen4 pack when the flag is missing (#8806), and an
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1640:    explicit choice must hold.  Only an `en
-gine` known to lack the flag (an engine from before 2026-12-04) gets no flag; there output is its only tap anyway."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1641:    where: tuple[str, ...] = ()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1642:    if vocab:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1643:        where = ("--mtp", str(Path(vocab).p
-arent)) if form == FORM_DIR else ("--mtp-draft-vocab", str(vocab))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1644:    extra: tuple[str, ...] = ("--draft-tap"
-, tap) if tap in TAP_STYLES and (tap != "output" or knows_draft_tap(engine)) else ()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:1645:    return ("--draft", "dflash2", "--draft-
-model", str(pack), "--draft-fallback", "none", *where, "--spec", str(SPEC_WINDOW), "--draft-conf", f"{DRAFT_CONF:g}", *
-extra)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2229:    where it cannot run is MTP. Auto is als
-o the MTP on a canonical pack (#7090; ``canonical`` says so for a pack that is not built yet, None reads ``--pack`` in
-``args``):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2230:    the engine's DFlash2 needs a native pac
-k.  ``pack``: the drafter file this run config names itself (custom_pack): the model-family gate does not apply."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2231:    asked = normalize(mode)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2232:    if asked == "off":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2233:        return "off"
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2234:    if asked in ("mtp", "dflash2") and pack
- is None and is_qwen4_model(model_name, family, args=args) and qwen4_sycl_nofit(backend, model_name, vram_mib, asked):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2235:        return "off"
-                   # Intel Arc, the build does not fit the card with that drafter: plain + lookup (QWEN4_SYCL_NOFIT)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2236:    if asked == "mtp":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2237:        return "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2238:    if pack is None and is_qwen4_model(mode
-l_name, family, args=args):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2239:        if asked != "dflash2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2240:            return "off" if asked == "auto"
- and qwen4_auto_plain(backend, model_name, vram_mib) else "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2241:        return "dflash2" if (ENGINE_SERVES_
-DFLASH2 and qwen4_arch_ok(backend, archs)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2242:                             and engine_rea
-ds_qwen4_dflash2(engine)) else "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2243:    if asked == "auto" and intel_plain(back
-end, model_name):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2244:        return "off"
-                   # Intel Arc IQ2_XS / IQ3_S: the plain decode that was gated (INTEL_PLAIN_BY_DEFAULT)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2245:    if asked == "auto" and str(backend or "
-").strip().lower() != "metal" and (canonical_pack(args) if canonical is None else canonical):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2246:        return "mtp"
-                   # the canonical pack (the AVX-512 Q2_0): DFlash2 would end the start (#7090)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2247:    entry = default_for(backend, model_name
-)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2248:    if asked == "auto" and entry is not Non
-e and entry.drafter == "mtp":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2249:        return "mtp"
-                   # a set whose measured default on this engine family is the MTP (SET_DEFAULTS)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2250:    if asked == "auto" and auto_mtp_only(ba
-ckend, archs):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2251:        return "mtp"
-                   # a card where Auto keeps the MTP for now (AUTO_MTP)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2252:    klass = class_entry(backend, model_name
-, archs, args=args, vram_mib=vram_mib)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2253:    if asked == "auto" and klass is not Non
-e and klass.drafter == "mtp":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2254:        return "mtp"
-                   # this set on this class of card (CLASS_DEFAULTS)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2255:    if asked == "auto" and klass is None an
-d auto_mtp_faster(backend, archs, model_name, args=args, vram_mib=vram_mib):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2256:        return "mtp"
-                   # a card where the MTP measured faster than DFlash2 (AUTO_MTP_FASTER, sm_86); a class entry still wi
-ns
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2257:    named = asked == "dflash2" or (asked ==
- "auto" and auto_dflash2_named(backend, archs, model_name, family))      # the Coder on a card where Auto is DFlash2 (A
-UTO_DFLASH2_NAMED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2258:    return "dflash2" if can_run_dflash2(mod
-el_name, family, backend, archs, named=named, pack=pack) else "mtp"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2259:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2260:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2261:def decide(mode: Any, *, klass: str = "othe
-r", model_name: str | None = None, family: str | None = None, data_dir: str | Path | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2262:           backend: str | None = None, arch
-s: Any = None, mtp_here: bool | None = None, blocked: bool = False, vocab_here: bool = True,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2263:           args: list[Any] | None = None, v
-ram_mib: float | None = None, slots_none: bool = False, pack: str | Path | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2264:           mtp_dropped: bool = False, tap:
-str | None = None, engine: str | os.PathLike[str] | None = None) -> Decision:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2265:    """The drafter a start uses. Never rais
-es. ``slots_none`` (slots_draft_nothing of the start's arguments and request count; False when the caller cannot know i
-t): the reason for a
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2266:    DFlash2 that is not available here is N
-ONE_IN_SLOTS instead of NOT_HERE, so the plan says what the server says. One drafter, never two. A choice that cannot b
-e applied becomes the other drafter when that one is on this computer,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2267:    else none, with a note in plain words.
-``mtp_here`` says whether the MTP layer is on disk (None: not known, taken as there), ``blocked`` that this start is a
-layer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2268:    split or has several requests at once (
-see blocked_by), ``vocab_here`` that the draft vocabulary DFlash2 needs is there. ``klass`` is not used any more (Auto
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2269:    does not depend on the kind of card) an
-d stays only so the callers keep working. ``pack`` pins the person's own runtime file instead of the automatic selectio
-n
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2272:    asked = normalize(mode)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2273:    if asked == "off":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2274:        return Decision(asked, "off")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2275:    if pack is None and is_qwen4_model(mode
-l_name, family, args=args):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2276:        have_mtp = mtp_here is not False
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2277:        if asked in ("mtp", "dflash2") and
-qwen4_sycl_nofit(backend, model_name, vram_mib, asked):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2278:            return Decision(asked, "off", Q
-WEN4_SYCL_NOFIT)       # Intel Arc: the build does not fit the card with that drafter: plain + lookup, and the person i
-s told
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2279:        if asked != "dflash2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2280:            if asked == "auto" and qwen4_au
-to_plain(backend, model_name, vram_mib):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2281:                return Decision(asked, "off
-", qwen4_plain_note(backend, model_name, vram_mib))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2282:            return Decision(asked, "mtp") i
-f have_mtp else Decision(asked, "off", NONE_HERE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2283:        if not qwen4_arch_ok(backend, archs
-):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2284:            return Decision(asked, "mtp", N
-OT_THIS_CARD) if have_mtp else Decision(asked, "off", NONE_HERE)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2285:        if not (ENGINE_SERVES_DFLASH2 and e
-ngine_reads_qwen4_dflash2(engine)):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2286:            return Decision(asked, "mtp", N
-OT_SERVED) if have_mtp else Decision(asked, "off", NONE_HERE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2287:        reason = NOT_HERE if (blocked or no
-t vocab_here) else NOT_DOWNLOADED if not qwen4_pack_ready(data_dir, engine) else ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2288:        if not reason:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2289:            q4_pack = qwen4_pack_path(data_
-dir, engine, vram_mib=vram_mib, backend=backend, archs=archs)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2290:            return Decision(asked, "dflash2
-", flags=engine_flags(q4_pack, tap=tap or QWEN4_TAP, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2291:        return Decision(asked, "mtp", reaso
-n) if have_mtp else Decision(asked, "off", NONE_HERE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2292:    if asked == "auto" and intel_plain(back
-end, model_name):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2293:        return Decision(asked, "off")
-                   # no drafter, no note: it is what Auto means here
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2294:    want = choice_of(asked, model_name=mode
-l_name, family=family, backend=backend, archs=archs, args=args, vram_mib=vram_mib, pack=pack, engine=engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2295:    have_mtp = mtp_here is not False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2296:    # DFlash2 stands in for a missing MTP l
-ayer wherever it may run on this card: also where Auto picks the MTP for the card class (the 12 GB card with IQ3_S), so
- a
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2297:    # start never goes without a drafter wh
-ile one is on disk; not where Auto keeps the MTP because DFlash2 stalls there (AUTO_MTP, gfx1201)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2298:    # (and never as the stand-in for a chos
-en MTP either: owner 11-15, a chosen drafter stays chosen and its fallback must be safe on the card; DFlash2 named by
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2299:    # itself is the person's own choice and
- is not looked at here)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2300:    runnable = can_run_dflash2(model_name,
-family, backend, archs, named=asked == "dflash2" or (asked == "auto" and auto_dflash2_named(backend, archs, model_name,
- family)),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2301:                               pack=pack) a
-nd not (asked != "dflash2" and auto_mtp_only(backend, archs))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2302:    if asked != "dflash2" and str(backend o
-r "").strip().lower() != "metal" and canonical_pack(args):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2303:        runnable = False
-         # #7090: not a stand-in on a canonical pack either (the engine refuses it: "it needs a native pack"); the star
-t goes without a drafter, and the safety net fetches the MTP
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2304:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2305:    def ready() -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2306:        return pack_ready(None, pack) if pa
-ck is not None else drafter_ready(data_dir, model_name, backend)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2307:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2308:    if want == "dflash2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2309:        reason = NOT_HERE if (blocked or no
-t vocab_here) else NOT_DOWNLOADED if not ready() else ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2310:        if reason == NOT_HERE and (slots_no
-ne or mtp_dropped):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2311:            reason = NONE_IN_SLOTS
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2312:        if not reason:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2313:            return Decision(asked, "dflash2
-", flags=engine_flags(pack if pack is not None else pack_path(data_dir), tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2314:        return Decision(asked, "mtp", reaso
-n) if have_mtp else Decision(asked, "off", NONE_HERE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2315:    # the MTP: asked for, or all there is w
-here DFlash2 cannot run
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2316:    if have_mtp:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2317:        why = ""
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2318:        if asked == "dflash2":
-         # named, and it cannot run on this model or this computer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2319:            why = NOT_SUPPORTED if not supp
-orted_model(model_name, family, named=True, pack=pack) else NOT_SERVED if not ENGINE_SERVES_DFLASH2 else NOT_THIS_CARD
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2320:        elif mtp_dropped:
-         # --batch-mtp on a layer split whose slots are pipelined: the engine drops it, the slots draft nothing (batch_
-mtp_dropped)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2321:            why = NONE_IN_SLOTS
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2322:        return Decision(asked, "mtp", why)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2323:    # the layer is not on this computer: DF
-lash2 instead when it can run and its pack is here (said), else none (said)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2324:    if runnable and not blocked and vocab_h
-ere and ready():
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2325:        return Decision(asked, "dflash2", N
-O_MTP, engine_flags(pack if pack is not None else pack_path(data_dir), tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2326:    return Decision(asked, "off", NONE_HERE
-)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2327:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2328:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2329:ONE_REQUEST_NOTE = "DFlash2 answers one req
-uest at a time, so Strata set this model to one request at a time."
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2330:#: setup could not fetch the MTP layer beca
-use the computer is offline (tools/mtp_fetch.py OFFLINE) and the start has no other drafter (owner, 11-15).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2331:#: The app shows the same words (app/host/s
-erver/native-control.mjs installMtpLayer).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2332:MTP_OFFLINE_NOTE = "There is no internet co
-nnection, so the draft layer can't be downloaded now. The model starts without it."
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2333:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2334:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2335:def wants_one_request(mode: Any, *, klass:
-str = "other", model_name: str | None = None, family: str | None = None, backend: str | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2336:                      archs: Any = None, ar
-gs: list[Any] | None = None, vram_mib: float | None = None, pack: str | Path | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2337:                      **_ignored: Any) -> b
-ool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2557:                cards = [archs] if isinstan
-ce(archs, str) else archs or ()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2558:                arch_ok = {str(card).strip(
-).lower() for card in cards} == {"arc_b"}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2559:                blocked = blocked_by(args,
-split=split, slots=slots, named=True, backend=backend)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2560:                pack = _flag_value(args, "-
--draft-model")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2561:                vocab = _flag_value(args, "
---mtp-draft-vocab") or vocab_path(args, data_dir)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2562:                if arch_ok and engine_reads
-_qwen4_dflash2(engine) and not blocked and pack and vocab:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2563:                    tap = custom_tap(cfg) o
-r _flag_value(args, "--draft-tap") or QWEN4_TAP
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2564:                    flags = list(engine_fla
-gs(pack, vocab, form, tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2565:                    flags[flags.index("--sp
-ec") + 1] = str(QWEN4_GGUF_WINDOW)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2566:                    flags[flags.index("--dr
-aft-conf") + 1] = f"{QWEN4_GGUF_CONF:g}"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2567:                    base = _without_flag(st
-rip_mtp_flags(args), "--draft")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2568:                    if _flag_value(mine, "-
--spec") is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2569:                        base = _without_fla
-g(base, "--spec")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2570:                    if _flag_value(mine, "-
--draft-conf") is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2571:                        base = _without_fla
-g(base, "--draft-conf")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2572:                    cfg["args"] = user_args
-.merge(flags, base)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2573:                    return Decision("dflash
-2", "dflash2", flags=tuple(flags))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2574:                cfg["args"] = strip_draft_f
-lags(args)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2575:                reason = NOT_THIS_CARD if n
-ot arch_ok else NOT_SERVED if not engine_reads_qwen4_dflash2(engine) else NOT_HERE
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2576:                return Decision("dflash2",
-"mtp", reason)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2577:        if backend not in ("cuda", "sycl")
-or form == FORM_NONE:   # the backends serve/qwen4_kind.py also allows: the SYCL engine runs the Qwen4 drafter
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2578:            cfg["args"] = strip_draft_flags
-(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2579:            return Decision("dflash2", "mtp
-", NOT_THIS_CARD if backend not in ("cuda", "sycl") else NOT_SERVED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2580:        pack = _flag_value(args, "--draft-m
-odel")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2581:        head = (cfg.get("env") or {}).get("
-STRATA_DF2_HEAD", os.getenv("STRATA_DF2_HEAD", ""))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2582:        vocab = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2583:        if not str(head).startswith("n") an
-d not (_flag_value(args, "--mtp-draft-vocab") or _flag_value(args, "--mtp")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2584:            vocab = vocab_path(args, data_d
-ir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2585:        tap = custom_tap(cfg) or (_flag_val
-ue(mine, "--draft-tap") or _flag_value(args, "--draft-tap") or None)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2586:        flags = engine_flags(pack, vocab, f
-orm, tap=tap, engine=engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2587:        cfg["args"] = user_args.merge(list(
-flags), _without_flag(args, "--draft"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2588:        return Decision("dflash2", "dflash2
-", flags=flags)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2589:    pinned_pack = _flag_value(mine, "--draf
-t-model")     # the person's own drafter file, in either place: the config's keys or --draft-model in user_args
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2590:    name = cfg.get("model_name")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2591:    named_pack = custom_pack(cfg) or (Path(
-pinned_pack) if pinned_pack else None)     # a named pack is the person's assertion: the family gate does not apply
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2592:    fit = ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2593:    if not supported_model(name, family, pa
-ck=named_pack):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2594:        # the name is not one setup writes:
- what the FILE is decides (a renamed Flash-Next file, a hand-written config, a feed model under its own name); Coder, N
-VFP4 and Swift stay out by name
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2595:        fit = file_fit(args, data_dir, pack
-=named_pack) if family is None and not _EXCLUDED_NAME.search(str(name or "")) else ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2596:        if fit == "fits":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2597:            name = known_name_of_file(args)
- or FILE_FITS_AS        # a file that is exactly a known set gets that set's table entry; any other the general default
-s
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2598:    named = normalize(cfg.get("drafting"))
-== "dflash2" or (normalize(cfg.get("drafting")) == "auto" and auto_dflash2_named(backend, archs, name, family))     # t
-he Coder under Auto on an AUTO_DFLASH2_NAMED card
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2600:        asked = normalize(cfg.get("drafting
-"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2601:        if asked == "off" or cfg.get("mtp")
- is False:            # no drafter for this model (its draft layer is off, or a feed model whose entry says drafter: no
-ne): say so, start none
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2602:            # "mtp": false: the server's ow
-n draft-layer step takes the layer out (and says so); "drafting": "off" alone: taken out here
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2603:            cfg["args"] = strip_draft_flags
-(args) if cfg.get("mtp") is False else strip_mtp_flags(strip_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2604:            return Decision(asked, "off")
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2605:        if asked in ("mtp", "dflash2") and
-is_qwen4_model(name, family, args=args, cfg=cfg) and qwen4_sycl_nofit(backend, name, vram_mib, asked):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2606:            cfg["mtp"] = False
-                       # Intel Arc: the build does not fit the card with the drafter the person named: plain + lookup,
-never a drafter that changes the answers
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2607:            cfg["args"] = strip_mtp_flags(s
-trip_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2608:            return Decision(asked, "off", Q
-WEN4_SYCL_NOFIT)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2609:        if asked == "dflash2" and is_qwen4_
-model(name, family, args=args, cfg=cfg):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2610:            data = Path(data_dir) if data_d
-ir else (data_dir_of(args) or default_data_dir())
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2611:            form = engine_form(engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2612:            vocab = vocab_path(args, data)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2613:            if form == FORM_DIR and vocab i
-s not None and vocab.name != VOCAB_NAME:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2614:                vocab = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2615:            clean_args = strip_draft_flags(
-args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2616:            blocked_q4 = blocked_by(clean_a
-rgs, split=split, slots=slots, named=True, backend=backend) or form == FORM_NONE
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2617:            q4_mtp_here = True if cfg.get("
-qwen4_mtp") else mtp_ready(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2618:            tap = custom_tap(cfg) or _flag_
-value(mine, "--draft-tap") or QWEN4_TAP
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2619:            decision = decide("dflash2", mo
-del_name=name, family=family, data_dir=data, backend=backend, archs=archs,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2620:                              mtp_here=q4_m
-tp_here, blocked=blocked_q4, vocab_here=vocab is not None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2621:                              args=strip_mt
-p_flags(clean_args), vram_mib=vram_mib, tap=tap, engine=engine)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2622:            if decision.drafter == "dflash2
-" and data is not None:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2623:                pack = qwen4_pack_path(data
-, engine, vram_mib=vram_mib, backend=backend, archs=archs)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2624:                base = strip_mtp_flags(clea
-n_args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2625:                vocab, vocab_line = auto_vo
-cab(cfg, args, vocab, form, data)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2626:                decision.vocab = vocab_line
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2627:                flags = list(engine_flags(p
-ack, vocab, form, tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2628:                kept_conf = _flag_value(min
-e, "--draft-conf")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2629:                held = slots_of(base, vram_
-mib)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2630:                conf_val = qwen4_conf_for(b
-ackend, archs, vram_mib, held)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2631:                win_val = qwen4_window_for(
-backend, archs, vram_mib, held)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2632:                flags[flags.index("--draft-
-conf") + 1] = kept_conf if kept_conf is not None else f"{conf_val:g}"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2633:                kept_spec = _flag_value(min
-e, "--spec")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2634:                if kept_spec is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2635:                    flags[flags.index("--sp
-ec") + 1] = str(win_val)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2636:                    base = _without_flag(ba
-se, "--spec")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2637:                elif _flag_value(base, "--s
-pec") == kept_spec:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2638:                    i = flags.index("--spec
-")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2639:                    del flags[i:i + 2]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2645:                return decision
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2646:            cfg["args"] = clean_args
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2647:            if decision.drafter == "off":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2648:                cfg["mtp"] = False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2649:            return decision
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2650:        if asked == "dflash2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2651:            cfg["args"] = strip_draft_flags
-(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2652:            return Decision(asked, "mtp", N
-OT_SUPPORTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2653:        if fit == "family":
-                       # a Qwen3.8-Flash-Next-family file the drafter was not made for (other sizes): the MTP, and the
-person is told
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2654:            cfg["args"] = strip_draft_flags
-(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2655:            return Decision(asked, "mtp", N
-OT_SUPPORTED)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2656:        if asked == "auto" and qwen4_auto_p
-lain(backend, name, vram_mib):             # Qwen4 Ultra on a CUDA card that cannot hold its experts: Auto starts it pl
-ain (qwen4_fit.MTP_AUTO_OFF_BUILDS); a named MTP still wins
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2657:            cfg["mtp"] = False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2658:            cfg["args"] = strip_mtp_flags(s
-trip_draft_flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2659:            return Decision(asked, "off", q
-wen4_plain_note(backend, name, vram_mib))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2660:        return Decision(asked, "mtp")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2661:    mtp_here = mtp_ready(args)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2662:    vocab = vocab_path(args, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2696:            cfg["mtp"] = True
-                   # an explicit drafter choice overrides an older "mtp": false
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2697:    else:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2698:        base = strip_mtp_flags(strip_draft_
-flags(args))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2699:        vocab, vocab_line = auto_vocab(cfg,
- args, vocab, form, data_dir, pack=named_pack)         # the person's own choice, else the computer's language, else th
-e default
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2700:        decision.vocab = vocab_line
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2701:        flags = list(engine_flags(pack, voc
-ab, form, tap=tap, engine=engine))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2702:        kept_conf = _flag_value(mine, "--dr
-aft-conf")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2703:        tuned_conf = tuned_conf_for(backend
-, name) if Path(pack) == tuned_path(data_dir, tuned_variant(backend, name)) and not fallback_tuned else None     # Meta
-l: the conf the tuned pack was measured with; CUDA / HIP: None, the backend's own conf stays
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2704:        held = slots_of(base, vram_mib)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2705:        tuned_here = Path(pack) == tuned_pa
-th(data_dir, tuned_variant(backend, name)) and not fallback_tuned
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2706:        card_conf = big_blackwell_conf_for(
-backend, name, archs, vram_mib, held) if tuned_here else None      # large-VRAM Blackwell, IQ3_S, tuned pack: the measu
-red 0.55; Strix keeps 0.35 and only widens the window
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2707:        flags[flags.index("--draft-conf") +
- 1] = kept_conf if kept_conf is not None else f"{tuned_conf if tuned_conf is not None else card_conf if card_conf is no
-t None else conf_for(backend, held):g}"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2708:        kept_spec = _flag_value(mine, "--sp
-ec")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2709:        if kept_spec is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2710:            flags[flags.index("--spec") + 1
-] = str(window_for(backend, archs, vram_mib, held))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2711:            base = _without_flag(base, "--s
-pec")              # the DFlash2 window; the person's own --spec stays
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2712:        elif _flag_value(base, "--spec") ==
- kept_spec:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py:2713:            i = flags.index("--spec")
-
-
+===== qwen4_kind.py: draft_layer_off =====
+PS C:\Users\sky12> $Lines = Get-Content -LiteralPath $Qwen4Kind
+PS C:\Users\sky12> for ($i = 128; $i -le 145; $i++) {
+>>     "{0,4}: {1}" -f ($i + 1), $Lines[$i]
+>> }
+ 129:             i += 1
+ 130:         i += 1
+ 131:     return out
+ 132:
+ 133:
+ 134: def draft_layer_off(cfg: dict) -> bool:
+ 135:     """The run config says the draft layer is off: the app's own switch (`"mtp": false`, strata_control/draft_layer.py) or the sidecar's mode word `off` (unless `"drafting": "dflash2"` explicitly chose DFlash2 over MTP)."""
+ 136:     from strata_control import draft_layer, qwen4_family
+ 137:     if draft_layer.is_off(cfg):
+ 138:         return True
+ 139:     if str((cfg or {}).get("drafting") or "").strip().lower() == "dflash2":
+ 140:         return False
+ 141:     return str((cfg or {}).get(qwen4_family.MTP_MODE_KEY) or "").lower() == "off"
+ 142:
+ 143:
+ 144: def mmproj_gone(cfg: dict) -> bool:
+ 145:     """The run config's picture file (the "vision" section's mmproj) is named but not on the disk."""
+ 146:     section = (cfg or {}).get("vision")
 PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== 3. Current config drafting fields ====="
+PS C:\Users\sky12> Write-Host "`n===== qwen4_kind.py: final draft handling ====="
 
-===== 3. Current config drafting fields =====
-PS C:\Users\sky12> Get-Content $Config |
->>   ConvertFrom-Json |
->>   Select-Object drafting,mtp,effort,thinking,draft_model,dflash2,qwen4_mtp |
->>   Format-List
-
-
-drafting    : dflash2
-mtp         : False
-effort      : high
-thinking    : on
-draft_model :
-dflash2     :
-qwen4_mtp   :
-
-
-
-PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== 4. Engine startup log ====="
-
-===== 4. Engine startup log =====
-PS C:\Users\sky12> Get-Content "$env:LOCALAPPDATA\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.log" -TotalCount 100
-[strata] 2026-12-27 11:45:31 engine started: C:\Users\sky12\AppData\Local\Strata\components\shapes\q4_lite\engine\0.1.94-windows-x86_64-cuda-cuda13\strata.exe --serve --pack E:\AI\Data\Strata\packs\qwen4-35b-a3b-custom-unbound-iq4-xs --native E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-unbound-iq4-xs\trunk40-UD-IQ4_XS.gguf --native-dense-gguf E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-unbound-iq4-xs\trunk40-UD-IQ4_XS.gguf --ple-gguf E:\AI\Models\LLM\Unbound-v2.0\IQ4_XS\Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf --expert-profile E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-unbound-iq4-xs\expert-profile-40x256.bin --expert-cache auto --prefill 4096 --vram-reserve-mib 1280 --kv int8 --spec 2 --max-context 131072 --kv-resident 32768 --conversation-cache-min-free-mib 7168 --lookup-max-t 12
-strata: sm_89 ADA (Lovelace): 27 speed switches on by default (STRATA_SM89_PERF=0 turns them off, as does STRATA_DEFAULTS=026; a switch you set is kept): ADAPT_LAG ATTN_DAILY GR_UP75 GU_SWIGLU QSA_ROWS B6_MMVQ_ROWS HC_UPMIX Q80_ROWS1 EXP_MODE SIDE_MIXER DEQUANT_SIDE LFUSE PLE_COMPACT PLE_COPY_STREAM PREFILL_CPU_SHARE_NT PREFILL_CPU_SHARE_MAX KQP_CUDA_FAST HC_BF16TC K256_CPASYNC PF_GEMM_W8A8 PA_I8_TR DQ_FAST AD102_QSA AD102_OPT NV8211 QFUSE SMALL_UNR
-strata generate: memory guard: limit 31.8 GiB (source: meminfo), current 9.9 GiB, reclaimable cache credited 0.0 GiB; available 21.9 GiB (MemAvailable 21.9 GiB), floor 7168 MiB
-strata generate: PCIe probe: 24.0 GB/s host->device (best of 24.0 24.0) -> pcie_frac 0.55 (default 0.55)
-strata generate: CPU expert kernels: AVX-2
-strata generate: native pack: E:\AI\Data\Strata\packs\qwen4-35b-a3b-custom-unbound-iq4-xs experts (largest blob 1.67 MB), token embedding Q8_0 in mapped host memory (515 MiB, 0.7 s)
-strata generate: 100 MiB of weights loaded from E:\AI\Data\Strata\packs\qwen4-35b-a3b-custom-unbound-iq4-xs in 0.0 s (413 canonical tensors skipped: served natively)
-strata: STRATA_HC_Q8=1: 0.33 GiB of Q8_0 hyper-connection projections for the verify read
-strata generate: 491 native projection matrices, 1783.41 MiB of weights, in 1.9 s
-strata generate: PLE direct read probe: 120508 rows/s (fine)
-strata generate: the SSD is kept awake while rows are read: one page of the table after 100 ms without a read, until 60 s after the last request (STRATA_SSD_KEEPALIVE=0 turns it off)
-strata generate: profile E:\AI\Data\Strata\models\qwen4-35b-a3b\prepared\UD-IQ4_XS\qwen4-35b-a3b-custom-unbound-iq4-xs\expert-profile-40x256.bin: 10240 ranked pairs, built for 10240 slots
-strata: STRATA_KQP_PARALLEL=1 active on device 0 (NVIDIA GeForce RTX 4080, sm_89, 76 SMs, 16.0 GiB), exact mode
-strata generate: KV streaming: 32768 of 131072 cells per QSA layer in VRAM, the K/V in 1.29 GiB of pinned RAM
-strata generate: PLE on, table 160003584 rows of E:\AI\Models\LLM\Unbound-v2.0\IQ4_XS\Qwen4-35B-A3B-Unbound-IQ4_XS-00002-of-00002.gguf
-strata generate: experimental native Q8_0 head, 540344320 bytes, in 0.5 s
-strata generate: GPU 0: NVIDIA GeForce RTX 4080, compute capability 8.9
-strata: pinned-memory headroom: holding 800 MiB for the buffers allocated after the expert arena (released after it: 640 MiB; kept until needed: 160 MiB; STRATA_PIN_RESERVE_MIB changes it)
-strata generate: --ram-keep-gib 7.00: the expert arena is used only if 7.00 GiB of RAM stay available after it; otherwise the RAM copy of the hottest experts leaves 8.00 GiB free (the larger of that and the 8 GiB safety headroom, STRATA_RESIDENT_HEADROOM_GIB decides when set)
-strata generate: the expert arena needs 22.94 GiB of RAM and 17.83 GiB is available: no other strata process is running, so no RAM can arrive - not waiting (STRATA_ARENA_RAM_WAIT_S changes this)
-strata: pinned-memory headroom: 640 MiB handed back after the expert arena
-strata generate: not enough RAM for the expert arena (it needs 22.94 GiB, with the 7.00 GiB --ram-keep-gib asks to leave free and 17.83 GiB is available (5.11 GiB short)): this run reads the experts from the file, like --mmap-experts (slower; the answers are the same). To get the arena back, free that RAM and start again
-strata generate: experts via mmap (not enough RAM for the expert arena: the same source as --mmap-experts; the GGUF shards in place, no experts.bin)
-strata generate: the file tier reads unbuffered (18.3 GiB available, 10.4 GiB of it still to be taken by the RAM copy, 5.5 GiB of experts read from the files: the file cache cannot keep them)
-strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 0 in 839 ms (STRATA_PREFILL_WARM=0 skips)
-strata generate: the mapped view of the experts is closed before startup load (1 GGUF shard unmapped; every expert outside RAM and VRAM is read unbuffered)
-strata generate: CPU pool tasks/phase: 30 (automatic), participating threads: 10
-strata generate: CPU pool: 9 workers by default (14 physical cores, 20 logical processors; bounded by the performance cores and half of the efficiency cores)
-strata generate: 9 pool workers on logical processors 2,4,6,8,10,12,13,14,15, the host thread on 0 (draining too) (--host-core first)
-strata generate: CPU workers on logical processors 2,4,6,8,10,12,13,14,15 (9 workers, one per physical core; host on 0)
-strata aux cpus: not available on this system
-strata generate: expert cache auto: 10.86 GiB free, 1280 MiB reserved (+0 MiB for the draft head, +192 MiB for what is allocated after the cache) -> 6056 slots
-strata generate: only 1068 MiB free once the slots are written (need 1472 MiB: reserve 1280 MiB + 192 MiB post-cache); shrinking the expert cache
-strata generate: expert cache 5762 slots, 8.97 GiB of VRAM; policy is
-strata generate: the GPU computes the experts in the cache; it rounds differently from the CPU,
-                 so a reply can differ slightly from a run without the cache (same quality:
-                 bench/results/2026-09-27-cache-parity).
-                 PROFILE, ranked by routing frequency, no eviction.
-startup queued=0 blocked=0 bytes=0 fill_ms=0.0420 waits=0 pinned=0
-strata generate: R4 hit path ON - resident experts are computed on the GPU
-strata generate: 9 expert-pool workers + the host thread
-strata generate: session is up (engine 0.1.94)
-strata generate: token graph hit path: 5762 resident experts, decided on the device
-prefill: CPU share rule: the card's link reads 24.0 GB/s and 4478 of 10240 experts are not on it (7.5 GB, a stream floor of 312 ms), 9 pool workers: chunks up to 3072 tokens take the share, experts of up to 8 tokens go to the CPU. STRATA_PREFILL_CPU_SHARE_AUTO=0 keeps 3,072 and 8; STRATA_PREFILL_CPU_SHARE_MAX / _NT set them by hand.
-prefill: the CPU share is ON by default for prompt chunks up to 6144 tokens (the idle CPU takes some of the experts the GPU would stream; answers can differ slightly from 0.1.40.3, mean KL ~0.004 below 1024 tokens, ~0.011 at 1-3K). STRATA_PREFILL_CPU_SHARE=0 turns it off, STRATA_PREFILL_CPU_SHARE_MAX=1024 keeps the old limit.
-strata: prompt kernels: chunks of 6144 tokens or more run 40 of 40 layers on the fused kernels; shorter chunks run 40 on the staged fused entry.
-FileExpertSource: available RAM 18.24 GiB, 18.77 GiB after the mapped experts left the process working set (#467)
-FileExpertSource: WDDM shared segment: 13.11 GiB left on the tightest GPU, 1.50 GiB kept for the engine's later mapped buffers
-FileExpertSource: RAM budget 10.40 GiB: 4478 of the 6.97 GiB of experts the GPU cache does not hold, by profile rank; the rest are read from the files
-FileExpertSource: the prompt path's lend region: 888 of its 888 slots keep their experts in RAM too (1.38 GiB of the budget's remaining 3.43 GiB)
-FileExpertSource: allocating 8.35 GiB page-locked cache complement
-FileExpertSource: before complement allocation: requested 8.35 GiB, available RAM 18.77 GiB, available commit 46.51 GiB (limit 79.82 GiB; the page files may grow by 48.00 GiB more), available virtual address space 130994.99 GiB
-FileExpertSource: copied cache complement through layer 8/40 (1.65 GiB, 2 s)
-FileExpertSource: copied cache complement through layer 16/40 (3.26 GiB, 3 s)
-FileExpertSource: copied cache complement through layer 24/40 (4.91 GiB, 5 s)
-FileExpertSource: copied cache complement through layer 32/40 (6.57 GiB, 7 s)
-FileExpertSource: copied cache complement through layer 40/40 (8.35 GiB, 8 s)
-FileExpertSource: mapped pinned cache complement ready: resident 8.35 GiB, pinned 8.35 GiB in 10 s; page-locked and mapped
-FileExpertSource: 888 of the prompt path's 888 lendable slots keep their experts in RAM too
-strata generate: pre-filled 5762 of 5762 slots from the profile in 9.8 s (986 MB/s); slot 0 verified
-strata generate: #4870 mid-coverage expert cache (5762 of 10240 slots, 56.3%): adaptive defaults every 4 -> 2, swaps 96 -> 192, decay 0.70 -> 0.92
-strata generate: resident RAM mode: 8.35 GiB of experts in RAM (page-locked), 5762 in the GPU cache; adaptive swaps exchange them with the GPU cache (no file reads)
-strata generate: the file tier reads unbuffered (re-checked with the RAM copy built (8.35 GiB): 11.0 GiB available, 0.0 GiB of it still to be taken by the RAM copy, 7.6 GiB of experts read from the files: the file cache cannot keep them)
-strata serve: Windows commit: 38.0 GiB left of a 79.8 GiB limit (RAM + page file); the page files may grow by 48.0 GiB more
-strata serve: the prompt path borrows 888 CUDA0 cache slots (1.38 GiB)
-strata prefill: chunk 4096 tokens: STRATA_PF_HC_REGION on (the hyper-connection read's scratch is in the shared region);
-strata hc: CUDA0: the hyper-connection read runs as staged (the norm per token and stream, the down projection's activations staged ahead by cp.async); checked bit for bit against the plain read on this card (STRATA_HC_SPLIT=1 or 0 for the earlier ones)
-strata verify: window up to 12 tokens, 76.9 MiB of device buffers
-strata serve: conversation cache sized from the free RAM: 1280 MiB for up to 4 parked conversations, so an agent's next turn reuses its prompt (--conversation-cache-mib N sets it, 0 turns it off)
-strata serve: conversation cache: SSD tier in E:\AI\Data\Strata\conversation-spill\17164-9e7a3a0896d32595, up to 32768 MiB
-strata serve: CpuMoeMissPool: active (pool_frac=56.3%, link=24.0 GB/s, workers=10, batch=0, pcie_frac=0.25, calib=on; universal concurrent CPU-miss (spill + fast-link self-calibration))
-strata serve: adaptive overlap: off: not with STRATA_ADAPT_LAG / STRATA_ADAPT_NOWAIT
-strata serve: the adaptive tier's evictions reach the device's table before the next window (STRATA_ADAPT_EVICT_SYNC=0: when its copies land)
-strata serve: 1432 MiB of VRAM free with everything loaded
-strata serve: after the expert cache was written 1484 MiB were free; 52 MiB were taken since (priced: 0 MiB of draft head and buffers + 192 MiB for the rest), 52 MiB of it for the rest
-strata verify: capturing the 1-token window (1432 MiB of VRAM free)
-strata verify: captured the 1-token window (upload no error, sync no error) in 13.5 ms
-strata verify: capturing the 2-token window (1420 MiB of VRAM free)
-strata verify: captured the 2-token window (upload no error, sync no error) in 10.0 ms
-strata verify: capturing the 3-token window (1408 MiB of VRAM free)
-strata verify: captured the 3-token window (upload no error, sync no error) in 8.4 ms
-strata verify: capturing the 4-token window (1396 MiB of VRAM free)
-strata verify: captured the 4-token window (upload no error, sync no error) in 8.5 ms
-strata verify: capturing the 12-token window (1384 MiB of VRAM free)
-strata verify: captured the 12-token window (upload no error, sync no error) in 10.8 ms
-strata serve: window warm-up: ms per width 1:37 2:44 3:46 4:43 12:93, total 315 ms
-strata serve: conversation copy stream ready on GPU 0 before the first request
-strata serve: --lookup-max-t 12: MTP windows up to 2 tokens, window sizes 1,2,3,4,12
-strata serve: CpuMoeMissPool: CPU pool takes 28 us/expert (59.4 GB/s), link 24.0 GB/s (rows=1) -> pcie_frac 0.20 (was 0.25; --pcie-frac N or STRATA_CPU_EXPERTS=0|N overrides)
-strata serve: CpuMoeMissPool: CPU pool takes 27 us/expert (62.1 GB/s), link 24.0 GB/s (rows=1) -> pcie_frac 0.15 (was 0.20; --pcie-frac N or STRATA_CPU_EXPERTS=0|N overrides)
-strata serve: CpuMoeMissPool: CPU pool takes 28 us/expert (60.2 GB/s), link 24.0 GB/s (rows=1) -> pcie_frac 0.20 (was 0.15; --pcie-frac N or STRATA_CPU_EXPERTS=0|N overrides)
-strata serve: prompt 33 tokens = 0 reused + 33 read in 236 ms (140.0 tok/s), 256 generated in 2125 ms (120.5 tok/s), drafts accepted 9 of 27, 1 checkpoints
-strata serve: checkpoint pool: this request took 1 checkpoint ready from the pool and allocated 0 fresh
-strata serve: decode expert cache hit rate: 92.7% (81148 hits / 87584 lookups); 96 more read by the GPU over PCIe or from another GPU (0.1% of all 87680 routed)
-strata serve: resident RAM: 8.35 GiB of experts in RAM, 1301 exchanged with the VRAM tier, 1 blob reads from the file
-strata serve: expert tiers: GPU 81148 hits this request; since the start RAM 9979 blobs, files 1 blobs 1.7 MB read (the GGUF in place)
-strata serve: KV streaming: 99.35% of 111200 block reads hit VRAM, 2.9 MiB read from RAM
-strata serve: suffix drafts: 9 windows, 9 of 27 drafts accepted
-strata serve: conversation cache: parked 288 tokens in 18.6 ms; parked=1 bytes=135778412 evictions=0 snapshot_bytes=135778412 reused_kv_bytes=0
-strata serve: prompt 42 tokens = 0 reused + 42 read in 138 ms (303.6 tok/s), 512 generated in 4038 ms (126.8 tok/s), drafts accepted 27 of 68, 1 checkpoints
+===== qwen4_kind.py: final draft handling =====
+PS C:\Users\sky12> for ($i = 380; $i -le 405; $i++) {
+>>     "{0,4}: {1}" -f ($i + 1), $Lines[$i]
+>> }
+ 381:         for path in qwen4_family.required_files_missing(args):          # what the model cannot start without: said plainly (the engine would only say "cannot open")
+ 382:             print(f"[strata] Qwen4-35B-A3B: {MISSING_REQUIRED_NOTE.format(Path(path).name)}", flush=True)
+ 383:     mtp = cfg.get(qwen4_family.MTP_CONFIG_KEY)
+ 384:     df2_active = any(args[i] == "--draft" and i + 1 < len(args) and args[i + 1] == "dflash2" for i in range(len(args)))
+ 385:     if not mtp and main_conv and not draft_layer_off(cfg) and not df2_active and "--pack" in args[:-1]:
+ 386:         # #10362: recover existing main/<tier>/mtp/rt runtime on disk if an upgraded/Docker config omitted qwen4_mtp
+ 387:         cand = Path(str(args[args.index("--pack") + 1])).parent / "mtp" / "rt"
+ 388:         if cand.is_dir() and qwen4_family.mtp_files_missing(cand, main=True) is None:
+ 389:             mtp = str(cand)
+ 390:     if draft_layer_off(cfg):                                            # the draft layer is OFF (the app's switch "mtp": false, or the mode word): authoritative over a sidecar key or flags an earlier On left behind
+ 391:         mtp = None
+ 392:         if df2_active:
+ 393:             from strata_control import drafting
+ 394:             args = _without(drafting.strip_draft_flags(args), ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
+ 395:             df2_active = False
+ 396:         elif any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
+ 397:             args = _without(args, ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
+ 398:     if df2_active:
+ 399:         mtp = None
+ 400:     if mtp and str(cfg.get(qwen4_family.MTP_MODE_KEY) or "auto").lower() != "off":
+ 401:         gone = qwen4_family.mtp_files_missing(mtp, gguf=qwen4_family.is_gguf_build(build), metal=metal or be == "metal", main=main_conv)       # the Metal engine reads mtp-q2_0.gguf beside the runtime folder; main-route tiers read <rt>/{dense.bin,dense.txt,experts.txt} + strata_file
+ 402:         if gone:                                                        # a derived file setup marked done is not there any more (deleted, cleaned, moved): the optional layer is left out, the model starts
+ 403:             if announce:
+ 404:                 print(f"[strata] Qwen4-35B-A3B: {MAC_NO_DRAFT_NOTE if be == 'metal' else MISSING_MTP_NOTE}", flush=True)
+ 405:             mtp = None
+ 406:             if any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
 PS C:\Users\sky12>
