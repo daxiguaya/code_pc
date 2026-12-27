@@ -1,1111 +1,1488 @@
-S C:\Users\sky12> $Root = "E:\AI\Applications\Strata\terminal\0.1.96"
-PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== adopt.py：Qwen4 文件发现与配置生成 ====="
+# 一、当前能确定 / 不能确定的部分
 
-===== adopt.py：Qwen4 文件发现与配置生成 =====
-PS C:\Users\sky12> Select-String -Path "$Root\strata_cli\launch\adopt.py" `
->>     -Pattern "qwen4-35b-a3b|def plan|def model_files|def find_shards|gguf_engine_args|pack_name" `
->>     -Context 5,12
+## 1.1 可以确定的事实（仅基于给出的输出）
 
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:16:import re
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:17:import sys
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:18:from pathlib import Path
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:19:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:20:SHARD = re.compile(r"^(?P<stem>.+)-(?P<i>\d{5
-})-of-(?P<n>\d{5})\.gguf$")
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:21:FAMILIES = ("qwen", "swift", "coder", "gyro",
- "unsloth", "inkling-2-mini", "hy4-flash", "ling-3.2-air", "nemochonk", "qwen4-35b-a3b", "glimmer", "deepseek41")
-# the catalog offers Gyro-S / Gyro-M on an Arc card too (round 8, N11); Unsloth's sets since round 0214; Inkling-2-Mini
- & Hy4-Flash local .strata/.gguf/.safetensors since 0.2.20
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:22:_INKLING_AUX = re.compile(r"^(?:mmproj|dspark
-|imatrix|mtp[-_]).*\.gguf$", re.I)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:23:UNSUPPORTED = ("no nvidia gpu found", "no amd
- gpu", "nvidia gpu", "not supported", "cannot be used")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:24:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:25:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:26:def setup_cannot_handle_this_card(message: st
-r) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:27:    low = (message or "").lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:28:    return ("no nvidia gpu found" in low or "
-no amd gpu strata can use" in low or "nvidia-smi did not answer" in low
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:29:            or "no mac model installer" in lo
-w)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:30:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:31:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:32:def intel_driver() -> str:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:33:    """The kernel driver of the first Intel g
-raphics card: "i915" (an A-series Arc) or "xe" (a B-series Arc), "" when it cannot be read."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:41:        except OSError:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:42:            continue
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:43:    return ""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:44:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:45:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:46:def find_shards(folder: Path) -> list[Path]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:47:    """The shards of one GGUF set in `folder`
- (-00001-of-0000N ... -0000N-of-0000N), sorted; [] if the set is incomplete."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:48:    found: dict[tuple[str, int], dict[int, Pa
-th]] = {}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:49:    for p in sorted(Path(folder).glob("*.gguf
-")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:50:        m = SHARD.match(p.name)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:51:        if m:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:52:            found.setdefault((m.group("stem")
-, int(m.group("n"))), {})[int(m.group("i"))] = p
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:53:    for (_stem, n), items in found.items():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:54:        if set(items) == set(range(1, n + 1))
-:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:55:            return [items[i] for i in range(1
-, n + 1)]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:56:    return []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:57:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:58:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:97:    except Exception:
-                # noqa: BLE001 - caller reports missing tokenizer
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:98:        return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:99:    return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:100:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:101:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:102:def model_files(folder: Path, family: str, f
-amily_def: dict | None = None) -> list[Path]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:103:    """The model files plan() runs: Gyro's o
-ne file; a GGUF set's shards; Inkling-2-Mini's .gguf/.strata/.safetensors; Hy4-Flash's .strata/.safetensors; a feed mod
-el's shards or single GGUF."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:104:    if family == "gyro":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:105:        return find_single(folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:106:    if family == "inkling-2-mini":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:107:        target = Path(folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:108:        if target.is_file() and target.suffi
-x.lower() in (".gguf", ".strata"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:109:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:110:        if _is_safetensors_dir(target):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:111:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:112:        shards = find_shards(target)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:113:        if shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:114:            return shards
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:139:        target = Path(folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:140:        if target.is_file() and target.suffi
-x.lower() == ".strata":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:141:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:142:        stratas = [p for p in sorted(target.
-glob("*.strata")) if p.is_file() and "vision" not in p.name.lower()]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:143:        return stratas[:1] if len(stratas) =
-= 1 else []
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:144:    if family == "qwen4-35b-a3b":
-                 # Qwen4-35B-A3B: the one build's .strata (the sidecar and the Vision shard are not models)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:145:        from strata_control import qwen4_fam
-ily
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:146:        target = Path(folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:147:        if target.is_file() and target.suffi
-x.lower() == ".strata":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:148:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:149:        stratas = [p for p in sorted(target.
-glob("*.strata")) if p.is_file() and p.name in qwen4_family.MODEL_FILES.values()]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:150:        return stratas[:1] if len(stratas) =
-= 1 else []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:151:    if family == "hy4-flash":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:152:        target = Path(folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:153:        if target.is_file() and target.suffi
-x.lower() == ".strata":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:154:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:155:        if _is_safetensors_dir(target):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:156:            return [target]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:164:    from strata_control import qwen4_family
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:165:    return qwen4_family.is_gguf_build(model)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:166:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:167:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:168:def _qwen4_metal_plan(folder: Path, build: s
-tr, model_name: str, context: int, kv: str | None, log: Path, src: Path, data_dir: Path, ple: str | None, backend: str
-| None, loop: str | None = None) -> tuple[dict | None, list[str]]:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:169:    """(config, problems) for a .strata tier
- on a Mac: the files the Mac install made under <models>/qwen4-35b-a3b/metal/<tier>/ (the converted GGUF, the pack, the
- neutral profile, the MTP runtime when
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:170:    there is one), the PLE table beside the
-.strata, the engine arguments of qwen4_family.metal_engine_args, the environment the recipe wants.  No pictures; Loop o
-nly when asked (`loop` "on") and its file is there."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:171:    from strata_control import qwen4_family
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:172:    paths = qwen4_family.metal_paths(folder,
- build)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:173:    places = [folder, Path(data_dir) / "mode
-ls" / qwen4_family.FAMILY]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:174:    problems: list[str] = []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:175:    for key, what in (("gguf", "the converte
-d model"), ("profile", "the expert profile")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:176:        if not paths[key].is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:177:            problems.append(f"{paths[key].na
-me} ({what}) is not in {paths['dir']}: setup makes it from the .strata file")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:178:    if not (paths["pack"] / "native_experts.
-txt").is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:179:        problems.append(f"the pack {paths['p
-ack']} is not made yet: setup makes it from the converted model")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:180:    tokenizer = paths["pack"] / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:181:    if not any((tokenizer / n).is_file() for
- n in ("vocab.json", "tokenizer.json", "tiktoken.model")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:198:        cfg[qwen4_family.LOOP_CONFIG_KEY] =
-str(loop_path)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:199:        cfg[qwen4_family.LOOP_DIRECT_CONFIG_
-KEY] = True                    # the server bypasses the Loop for Effort Off itself (never an engine flag)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:200:    return cfg, []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:201:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:202:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:203:def plan(*, family: str, model: str, model_d
-ir: Path, data_dir: Path, src: Path, context: int, kv: str | None, model_name: str, family_def: dict,
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:204:         log: Path, backend: str | None, vra
-m_gb: float = 0.0, notes: list | None = None, pack_name: str | None = None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:205:         drafting: str | None = None, platfo
-rm: str | None = None, ram_gb: float = 0.0, pin_half: bool | None = None, ple: str | None = None, loop: str | None = No
-ne) -> tuple[dict | None, list[str]]:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:206:    """(config, problems): the config to wri
-te, or None with plain-words problems (what is missing). `pack_name`: the pack folder under
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:207:    packs/ (default the model's name in lowe
-r case; Gyro's is its tag, gyro-gyro-s)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:208:    problems: list[str] = []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:209:    if family == "inkling-2-mini":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:210:        from strata_cli.launch import settin
-gs as S
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:211:        from strata_control import inkling_f
-amily
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:212:        shards = model_files(model_dir, fami
-ly, family_def)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:213:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:214:            target_dir = Path(model_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:215:            if target_dir.is_dir() and model
- in inkling_family.inkling_fit.BUILDS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:216:                cand = inkling_family.model_
-file_in(target_dir, model)          # the current name, else 0.2.22's (SQ-20)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:217:                if cand is not None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:218:                    shards = [cand]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:220:            return None, [f"the Inkling-2-Mi
-ni .strata, .gguf or safetensors files are not in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:221:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:222:        is_st = native.is_dir()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:223:        folder = native if is_st else native
-.parent
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:224:        is_gguf = (not is_st) and native.suf
-fix.lower() == ".gguf"
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:225:        tag = (pack_name or (inkling_family.
-TAG + model)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:226:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:227:        if not _ensure_inkling_tokenizer(nat
-ive, folder, Path(data_dir), Path(src), tokenizer):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:228:            problems.append(f"the tokenizer
-{tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:229:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:230:            return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:231:        args = ["--native", str(native), "--
-max-context", str(context)]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:232:        eff_kv, clamped = S.safe_inkling_kv(
-kv, backend)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:233:        if clamped and notes is not None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:234:            notes.append(f"Inkling-2-Mini on
- {backend} does not support --kv {kv}; using --kv {eff_kv} instead.")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:235:        if eff_kv:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:236:            args += ["--kv", eff_kv]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:237:        vision = inkling_family.vision_in(fo
-lder, Path(data_dir) / "models" / inkling_family.FAMILY)      # the 0.2.23 file, else 0.2.22's
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:273:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:274:            return None, [f"the Hy4-Flash .s
-trata or safetensors files are not in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:275:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:276:        is_st = native.is_dir()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:277:        folder = native if is_st else native
-.parent
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:278:        tag = (pack_name or (hy4_family.TAG
-+ model)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:279:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:280:        engram = next((c for c in (folder /
-hy4_family.ENGRAM_FILE,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:281:                                   Path(data
-_dir) / "models" / hy4_family.FAMILY / hy4_family.ENGRAM_FILE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:282:                       if c.is_file()), None
-)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:283:        if not is_st and engram is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:284:            problems.append(f"the Hy4-Flash
-Engram file ({hy4_family.ENGRAM_FILE}) is missing in {folder}")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:285:        if not (tokenizer / "vocab.json").is
-_file() and not (tokenizer / "tokenizer.json").is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:286:            if is_st and (folder / "tokenize
-r.json").is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:287:                tokenizer = folder
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:288:            else:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:289:                problems.append(f"the tokeni
-zer {tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:290:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:316:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:317:            return None, [f"the NemoChonk-Na
-no-95B-A7B model file is not in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:318:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:319:        if native.suffix.lower() == ".gguf"
-and not nemochonk_family.is_gsqrco_path(native):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:320:            return None, [nemochonk_family.g
-guf_unsupported_words(native)]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:321:        tag = (pack_name or (nemochonk_famil
-y.TAG + resolved_model)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:322:        tokenizer = (nemochonk_family.tokeni
-zer_dir_of(native) or nemochonk_family.tokenizer_dir_of(Path(data_dir) / "models" / nemochonk_family.FAMILY / "x")
- # beside the pack, else Strata's own copy (setup fetches it there for a pack in the person's folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:323:                     or (Path(data_dir) / "p
-acks" / tag / "tokenizer"))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:324:        if nemochonk_family.is_ncx_model_pat
-h(native) and not (tokenizer / "tokenizer.json").is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:325:            problems.append(f"the tokenizer
-{tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:326:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:327:            return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:328:        build = nemochonk_family.build_of_fi
-le(native) or (resolved_model if resolved_model in nemochonk_family.ALL_BUILDS else nemochonk_family.DEFAULT_BUILD)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:329:        dm = nemochonk_family.companion_of(n
-ative, nemochonk_family.DMTP5_FILE) or nemochonk_family.companion_of(Path(data_dir) / "models" / nemochonk_family.FAMIL
-Y / "x", nemochonk_family.DMTP5_FILE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:330:        vis = nemochonk_family.companion_of(
-native, nemochonk_family.VISION_FILE) or nemochonk_family.companion_of(Path(data_dir) / "models" / nemochonk_family.FAM
-ILY / "x", nemochonk_family.VISION_FILE)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:331:        gpus = [{"index": 0, "vram_gb": floa
-t(vram_gb or 0.0)}] if vram_gb else []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:332:        mac = str(backend or "").lower() ==
-"metal"                           # the Metal engine: --model PACK --ctx N [--spec-pack DMTP5], no pictures; drafting o
-n by default when the shard is there
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:333:        word = str(drafting or "").strip().l
-ower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:352:        shards = model_files(model_dir, fami
-ly, family_def)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:353:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:354:            return None, [f"no Muse-Glimmer
-1.5 GGUF file found in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:355:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:356:        build = glimmer_family.build_of_file
-(native) or glimmer_family.resolve_build(model) or glimmer_family.DEFAULT_BUILD
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:357:        tag = (pack_name or (glimmer_family.
-TAG + build)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:358:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:359:        dm = glimmer_family.dflash_sidecar(n
-ative, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:360:        vis = glimmer_family.mmproj_sidecar(
-native, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:361:        is_uma = str(backend or "").lower()
-== "metal"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:362:        word = str(drafting or "").strip().l
-ower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:363:        draft_choice = True if word in ("on"
-, "mtp", "dflash2") else False if word == "off" else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:364:        args = glimmer_fit.launch_plan(
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:365:            native, float(vram_gb or 0.0), f
-loat(ram_gb or 32.0), build=build, context=context,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:366:            is_uma=is_uma, draft_path=dm, mm
-proj_path=vis, draft=draft_choice,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:367:            kv=kv if kv in glimmer_family.KV
-_FORMATS else None, data_dir=data_dir,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:368:        )
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:369:        cfg = {"exe": f"component:{glimmer_f
-amily.COMPONENT}", "args": args, "cwd": str(src), "tokenizer": str(tokenizer),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:382:        shards = model_files(model_dir, fami
-ly, family_def)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:383:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:384:            return None, [f"no DeepSeek-V4.1
--Flash-1214 GGUF file found in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:385:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:386:        build = dsv41_family.build_of_file(n
-ative) or dsv41_family.resolve_build(model) or dsv41_family.DEFAULT_BUILD
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:387:        tag = (pack_name or (dsv41_family.TA
-G + build)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:388:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:389:        eg, _eg_fmt = dsv41_family.engram_si
-decar(native, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:390:        ds = dsv41_family.dspark_sidecar(nat
-ive, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:391:        vis = dsv41_family.mmproj_sidecar(na
-tive, data_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:392:        is_uma = str(backend or "").lower()
-== "metal"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:393:        word = str(drafting or "").strip().l
-ower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:394:        dspark_choice = False if word == "of
-f" else True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:395:        args = dsv41_fit.launch_plan(
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:396:            native, float(vram_gb or 0.0), f
-loat(ram_gb or 64.0), build=build, context=context,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:397:            is_uma=is_uma, engram_path=eg, d
-spark_path=ds, mmproj_path=vis, dspark=dspark_choice,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:398:            vision=vis is not None, data_dir
-=data_dir,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:399:        )
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:418:            if cand.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:419:                shards = [cand]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:420:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:421:            return None, [f"the Ling-3.2-Air
- .strata file is not in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:422:        native = shards[0]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:423:        tag = (pack_name or (ling32_family.T
-AG + model)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:424:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:425:        if not (tokenizer / "vocab.json").is
-_file() and not (tokenizer / "tokenizer.json").is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:426:            problems.append(f"the tokenizer
-{tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:427:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:428:            return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:429:        chunk = ling32_fit.chunk_for(vram_gb
- or None, backend=backend)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:430:        if ram_gb and vram_gb and backend in
- (None, "cuda"):         # NVIDIA: the plan decides the chunk like setup does (Windows, 8 GB class, tier C: 256)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:431:            import sys as _sys
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:432:            try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:433:                got = ling32_fit.plan(float(
-vram_gb), float(ram_gb), ctx=context, backend=backend, card_gib=float(vram_gb), pin_half=(_sys.platform == "win32") if
-pin_half is None else pin_half)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:434:                chunk = int(got["chunk"])
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:435:            except Exception:
-                     # noqa: BLE001 - no plan, the card class's chunk
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:440:               "model_name": model_name, "ar
-ch": ling32_family.ARCH, "log": str(log), "lib_dirs": [], "port": 8080,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:441:               "drafting": "off", "thinking"
-: ling32_family.DEFAULT_THINKING}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:442:        if backend:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:443:            cfg["backend"] = backend
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:444:        return cfg, []
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:445:    if family == "qwen4-35b-a3b" and _is_qwe
-n4_gguf(model):      # the GGUF builds (UD-Q4_K_XL, UD-IQ4_XS, UD-IQ3_XXS): Unsloth's file, prepared by setup (the trun
-k view next to the shards, then the MTP rt folder)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:446:        from strata_control import qwen4_fam
-ily
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:447:        folder = Path(model_dir)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:448:        trunk = folder / qwen4_family.gguf_t
-runk_view(model)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:449:        shard2 = qwen4_family.gguf_ple_file(
-model, folder)      # any pinned table of this build that is in the folder, then a header-checked one
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:450:        bf16_role = qwen4_family.gguf_ple_ro
-le(model, "bf16")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:451:        ple_word = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:452:        if shard2 is not None and bf16_role
-!= "shard2" and shard2.name == qwen4_family.gguf_files(model)[bf16_role][0]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:453:            ple_word = "bf16"      # the ful
-l-precision table the person chose (a kquants build, GSQ-RCO-IQ3_S): it is the PLE table here
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:454:        tag = (pack_name or (qwen4_family.TA
-G + model)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:455:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:456:        if not trunk.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:457:            problems.append(f"{qwen4_family.
-gguf_trunk_view(model)} (the prepared view of the model) is not in {folder}: setup writes it from the two Unsloth files
-")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:458:        if shard2 is None or not shard2.is_f
-ile():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:459:            wanted = ", ".join(name for name
-, _s, _h in qwen4_family.gguf_ple_files_of(model)) or "the n-gram table"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:460:            problems.append(f"{wanted} (it h
-olds the PLE table) is not in {folder}")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:461:        if not any((tokenizer / n).is_file()
- for n in ("vocab.json", "tokenizer.json", "tiktoken.model")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:462:            problems.append(f"the tokenizer
-{tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:463:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:464:            return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:465:        places = [folder, Path(data_dir) / "
-models" / qwen4_family.FAMILY]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:466:        mmproj = next((p for p in (d / qwen4
-_family.GGUF_FILES["mmproj"][0] for d in places) if p.is_file()), None)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:471:            qwen4_family.ensure_gguf_profile
-(profile, backend=backend)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:472:        except OSError:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:473:            if not profile.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:474:                profile = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:475:        # pictures need the strata-vision pr
-ogram of the engine package, which only setup places in the config (its "vision" section): a re-adopted config starts w
-ithout them
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:476:        args = qwen4_family.gguf_engine_args
-(trunk, shard2, pack=pack if pack.is_dir() else None, profile=profile, mtp_rt=None, vision=None, ctx=context, kv=kv, ba
-ckend=backend, vram_gb=vram_gb or None, ram_gb=ram_gb or None)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:477:        cfg = {"exe": qwen4_family.exe_refer
-ence(model), "args": args, "cwd": str(src), "tokenizer": str(tokenizer),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:478:               "model_name": model_name, "ar
-ch": qwen4_family.ARCH, "log": str(log), "lib_dirs": [], "port": 8080,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:479:               "drafting": "off", **qwen4_fa
-mily.effort_keys(qwen4_family.DEFAULT_EFFORT)}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:480:        if qwen4_family.gguf_run_env(model):
-                 # a GSQ-RCO build's own env (STRATA_SPEC_COST=1), as setup writes it; nothing for an Unsloth build
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:481:            cfg["env"] = qwen4_family.gguf_r
-un_env(model)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:482:        if qwen4_family.gguf_ple_options(mod
-el):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:483:            cfg[qwen4_family.PLE_CHOICE_KEY]
- = ple_word or "default"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:484:        if mtp_rt is not None:
-                 # the sidecar's rt folder is a config key like the other builds' (serve adds `--mtp <rt> --spec 4` at
-the start)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:485:            cfg[qwen4_family.MTP_CONFIG_KEY]
- = str(mtp_rt)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:486:            cfg[qwen4_family.MTP_MODE_KEY] =
- qwen4_family.DEFAULT_MTP_MODE
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:487:        loop_path = qwen4_family.find_file(q
-wen4_family.LOOP_FILE, trunk, places) if loop == "on" and qwen4_family.loop_ready(model, backend) else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:488:        if loop_path is not None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:489:            cfg[qwen4_family.LOOP_CONFIG_KEY
-] = str(loop_path)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:490:            cfg[qwen4_family.LOOP_DIRECT_CON
-FIG_KEY] = True                    # the server bypasses the Loop for Effort Off itself (never an engine flag)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:491:        if backend:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:492:            cfg["backend"] = backend
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:493:        return cfg, []
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:494:    if family == "qwen4-35b-a3b":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:495:        from strata_control import qwen4_fam
-ily, qwen4_fit
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:496:        shards = model_files(model_dir, fami
-ly, family_def)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:497:        if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:498:            cand = Path(model_dir) / qwen4_f
-amily.MODEL_FILES.get(model, "")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:499:            if model in qwen4_family.MODEL_F
-ILES and cand.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:500:                shards = [cand]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:501:        if not shards:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:502:            return None, [f"the Qwen4-35B-A3
-B .strata file ({qwen4_family.MODEL_FILES.get(model, 'Qwen4-35B-A3B-<build>.strata')}) is not in {model_dir}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:503:        native = shards[0]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:504:        build = qwen4_family.build_of_file(n
-ative) or (model if model in qwen4_family.MODEL_FILES else qwen4_family.DEFAULT_BUILD)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:505:        folder = native.parent
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:506:        if qwen4_family.uses_metal_converter
-(build, backend):          # a .strata tier on a Mac: the converted GGUF, the pack and the neutral profile setup made b
-eside the files (strata_control/qwen4_family.py METAL_*)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:507:            return _qwen4_metal_plan(folder,
- build, model_name, context, kv, log, src, data_dir, ple, backend, loop)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:508:        tag = (pack_name or (qwen4_family.TA
-G + build)).lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:509:        tokenizer = Path(data_dir) / "packs"
- / tag / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:510:        if not any((tokenizer / n).is_file()
- for n in ("vocab.json", "tokenizer.json", "tiktoken.model")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:511:            problems.append(f"the tokenizer
-{tokenizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:512:        places = [folder, Path(data_dir) / "
-models" / qwen4_family.FAMILY]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:513:        ple_kind = "Q8" if str(ple or "").up
-per() == "Q8" else "Q4"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:514:        ple_path = next((p for p in (qwen4_f
-amily.find_file(qwen4_family.PLE_FILES[k], native, places) for k in ((ple_kind, "Q4") if ple_kind == "Q8" else ("Q4", "
-Q8"))) if p is not None), None)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:515:        if ple_path is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:516:            problems.append(f"the PLE table
-({qwen4_family.PLE_FILES['Q4']}) is not beside the model in {folder}")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:517:        if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:518:            return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:519:        vision_path = qwen4_family.find_file
-(qwen4_family.VISION_FILE, native, places)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:520:        loop_path = qwen4_family.find_file(q
-wen4_family.LOOP_FILE, native, places) if loop == "on" and qwen4_family.loop_ready(build, backend) else None          #
- Loop is off unless asked: its file is only looked for when it is on
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:540:        return None, [f"Strata can write the
- settings itself only for the Qwen3.8-Flash-Next, Swift, Coder, Gyro, Inkling-2-Mini and Hy4-Flash files, not for {fami
-ly}"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:541:    shards = model_files(model_dir, family,
-family_def)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:542:    if not shards:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:543:        problems.append(f"the model file is
-not in {model_dir}" if family == "gyro" else
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:544:                        f"the model files ar
-e not all in {model_dir} (every -0000N-of-0000N.gguf shard is needed)")
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:545:    pack = Path(data_dir) / "packs" / (pack_
-name or model.lower())
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:546:    if not (pack / "experts.bin").exists() a
-nd not (pack / "index.txt").exists():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:547:        problems.append(f"the prepared pack
-{pack} is missing (this installer cannot prepare it for this graphics card)")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:548:    tokenizer = pack / "tokenizer"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:549:    if not tokenizer.exists():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:550:        problems.append(f"the tokenizer {tok
-enizer} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:551:    profile = src / "data" / (family_def.get
-("profile") or "expert-profile.bin")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:552:    if not profile.exists():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:553:        problems.append(f"the expert profile
- {profile} is missing")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:554:    if problems:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:555:        return None, problems
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:556:    if feed:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\adopt.py:557:        # a model of another shape than the
-shipped profile's (48 x 512) gets a neutral profile in its pack folder, as setup.py does for it (the owner's line)
+| # | 事实 | 依据 |
+|---|---|---|
+| F1 | **确实发生过一次 OOM kill**，牺牲进程名为 `java`，PID 18231 | `dmesg \| tail` 输出 |
+| F2 | **主机处于真实内存压力**：31Gi 总量、29Gi used、free 仅 512Mi，**buff/cache 只剩 2.1Gi** | `free -h` |
+| F3 | **Swap 接近耗尽**：4Gi 中已用 3.8Gi（95%） | `free -h` |
+| F4 | **根分区 96% 满，仅剩 4G** | `df -h` |
+| F5 | 两个容器的内存用量**都还没撞到自己的限额**：app 12.5/16Gi（78%）、mysql 8.2/12Gi（68%） | `docker stats` |
+| F6 | 容器内合计约 20.7GiB，而主机 used 为 29Gi → **约 8.3GiB 在容器之外**（宿主进程、其他容器、slab、内核内存等），去向未知 | 计算 |
+| F7 | **限额之和相对物理内存偏大**：16+12=28GiB 限额，物理仅 31GiB，留给内核+宿主进程+page cache 的只有约 3GiB；而实测 buff/cache 仅 2.1Gi、swap 已用 3.8Gi | 计算 + F2/F3 |
+| F8 | load average 呈**上升趋势**（1m 8.72 > 5m 7.91 > 15m 6.83），说明压力在恶化，不是稳态 | `uptime` |
+| F9 | app 容器 CPU 185%（≈1.85 核），mysql 35% | `docker stats` |
 
+## 1.2 明确**不能**确定的部分（不要当事实用）
 
-PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== custom.py：自定义模型配置字段 ====="
+| # | 未知项 | 为什么关键 |
+|---|---|---|
+| U1 | **CPU 核数** | 没有 `nproc`，load 8.72 和 185% CPU 无法判断是饱和还是空闲 |
+| U2 | **这次 OOM 是全局 OOM 还是 cgroup OOM** | `dmesg \| tail` 只截了一行。全局 OOM 打印 `Out of memory: Killed process ...`；cgroup OOM 会带 `Memory cgroup out of memory` 字样。两者处置方式完全不同 |
+| U3 | **PID 18231 属于哪个容器** | 决定是 app 被杀还是别的 java 进程被杀 |
+| U4 | **容器是否因此重启过、重启了几次** | 决定"偶发超时"是否来自重启后的冷启动 |
+| U5 | **app 的 12.5GiB 里有多少是匿名内存、多少是 page cache** | `docker stats` 的 MEM USAGE 在 cgroup v1/v2 与不同 Docker 版本下对 page cache 的处理不一致，不能直接当匿名内存用 |
+| U6 | **JVM 是否设置了 `-Xmx` / `MaxRAMPercentage`** | 决定它是"配置不当"还是"内存泄漏" |
+| U7 | **超时的具体位置和依赖**（DB？下游 HTTP？GC 停顿？磁盘写？） | 现有数据完全没覆盖应用层 |
+| U8 | **磁盘 96% 是被什么占满的** | docker 日志 / 镜像层 / mysql 数据与 binlog / 应用日志，处置手段不同 |
+| U9 | **Swap 里的 3.8Gi 是热页还是冷页** | 冷页只是历史遗留，不代表当前瓶颈 |
+| U10 | **是否还有第三个容器或宿主进程在吃内存**（F6 的 8.3GiB） | 可能是真正的元凶 |
+| U11 | **cgroup 版本、宿主是物理机还是虚机（是否 balloon/超卖）** | 影响命令路径和容量判断 |
+| U12 | **inode 使用率** | `df -h` 只看块，inode 满了同样报 ENOSPC |
+| U13 | **超时时间点与 OOM 时间点是否重合** | 没有对齐时间线，因果链无法闭合 |
 
-===== custom.py：自定义模型配置字段 =====
-PS C:\Users\sky12> Select-String -Path "$Root\strata_cli\launch\custom.py" `
->>     -Pattern "def run_config_keys|custom_id|model_path|model_dir|pack|native|ple" `
->>     -Context 4,10
+---
 
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:110:def use_installed(s: Any, entry: dict) -> N
-one:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:111:    """Point launch settings at an installe
-d custom build: its base family and model (the fit and the engine path), its id, and the files it
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:112:    was made from (so a second setup run, f
-or a new context or pictures, writes the same run config)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:113:    s.family, s.model = entry["base_family"
-], entry["base_model"]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:114:    s.custom_id, s.custom_label = entry["id
-"], entry["display_name"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:115:    source = entry.get("source") or ""
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:116:    s.model_path = source if source and os.
-path.exists(source) else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:117:    if s.drafting is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:118:        s.drafting = "auto"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:119:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:120:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:121:def use_import(s: Any, catalog: Any, label:
- object) -> str:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:122:    """The files in s.model_path become a c
-ustom build called `label`; returns its id."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:123:    s.custom_label = clean_label(label) or
-"Custom build"
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:124:    if s.custom_id and any(e["id"] == s.cus
-tom_id and e["display_name"] == s.custom_label for e in entries(catalog)):
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:125:        return s.custom_id
-                 # an installed build picked again: its run config stays the same one
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:126:    s.custom_id = run_tag(str(s.family), s.
-custom_label, s.model_path, catalog)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:127:    if s.drafting is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:128:        s.drafting = "auto"
-              # fine-tunes keep the base model's vocabulary: Auto uses the drafter and falls back by itself
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:129:    return s.custom_id
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:130:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:131:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:132:def qwen4_gguf_pair(source: Path) -> dict[s
-tr, Path]:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:133:    """The trunk and PLE files of an unambi
-guous local Qwen4 GGUF split."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:134:    from strata_control import model_scan
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:135:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:136:    pairs: dict[str, list[tuple[str, Path]]
-] = {}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:137:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:138:        chosen = source.is_file()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:139:        selected = model_scan.SHARD.match(s
-ource.name) if chosen else None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:140:        if chosen and (selected is None or
-selected["count"] != "00002"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:141:            return {}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:142:        for path in (source.parent if chose
-n else source).iterdir():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:143:            match = model_scan.SHARD.match(
-path.name)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:144:            if not match or match["count"]
-!= "00002" or not path.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:145:                continue
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:146:            if selected and match["base"] !
-= selected["base"]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:155:            continue
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:156:        first, second = (path for _, path i
-n sorted(group))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:157:        if chosen and source not in (first,
- second):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:158:            continue
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:159:        trunk, ple = model_scan.identity(fi
-rst), model_scan.identity(second)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:160:        names = {header["name"] for header
-in (trunk, ple) if header.get("name")}
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:161:        totals = {header["split_tensors_cou
-nt"] for header in (trunk, ple) if header.get("split_tensors_count") is not None}
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:162:        tensors = trunk.get("tensors", 0) +
- ple.get("tensors", 0)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:163:        if (trunk.get("arch") == "qwen4exp"
- and ple.get("arch") in (None, "qwen4exp")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:164:                and (trunk.get("split_count
-"), trunk.get("split_no")) == (2, 0)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:165:                and (ple.get("split_count")
-, ple.get("split_no")) == (2, 1)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:166:                and len(names) <= 1 and tot
-als == {tensors}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:167:                and model_scan.role_from_co
-ntent(trunk, first.name) == "model"
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:168:                and model_scan.role_from_co
-ntent(ple, second.name) == "ple"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:169:            found.append({"shard1": first,
-"shard2": second})
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:170:    return found[0] if len(found) == 1 else
- {}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:171:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:172:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:173:def weight_bytes(source: str | os.PathLike)
- -> int:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:174:    """The size of the person's files (read
- only): the file, every shard of a split set, or the model files of a folder."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:175:    p = Path(source)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:176:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:177:        if p.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:178:            m = re.match(r"(.+)-\d{5}-of-(\
-d{5})\.gguf\Z", p.name, re.I)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:187:        return 0
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:188:    return 0
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:189:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:190:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:191:def run_config_keys(s: Any, model_dir: str
-| os.PathLike | None = None) -> dict:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:192:    """The keys a custom build's run config
- carries (the ones Control's setup writes too): what lists, fit and remove read."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:193:    from strata_control import custom_model
-s
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:194:    source = str(s.model_path or model_dir
-or "")
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:195:    return custom_models.run_fields(s.custo
-m_label or s.custom_id, str(s.family), str(s.model), weight_bytes(source) if source else 0, source or None)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:196:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:197:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:198:def custom_alias(s: Any) -> str:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:199:    """The name the server lists the build
-under in /v1/models (Control's rule)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:200:    from strata_control import custom_model
-s
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:201:    return custom_models.model_alias(str(s.
-family), s.custom_label or s.custom_id)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:202:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:203:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:204:def clear(s: Any) -> None:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:205:    s.custom_id = s.custom_label = None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:206:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:207:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:208:def remove_reference(path: str | os.PathLik
-e) -> list[str]:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:209:    """Remove one custom build: its run con
-fig (and the backup beside it) only. The weights, the packs and every other file stay.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:210:    Returns the names removed. A run config
- that is no custom build is refused, so this can never take an official install."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:211:    p = Path(path)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:212:    item = read_custom(p)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:213:    if item is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:214:        raise ValueError(f"{p.name} is not
-a custom build, so Strata does not remove it from here.")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:215:    from strata_control import custom_model
-s
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:216:    removed = []
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:217:    for target in custom_models.own_files_t
-o_remove(p):  # the run config, Strata's own start script and log for it: never a model file, never a folder
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:218:        if target.parent != p.parent or not
- target.name.startswith("strata-"):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\launch\custom.py:219:            continue
+# 二、各指标之间的关系模型
 
+```
+内存不足(F2) ──► 内核回收 ──► 缓存被榨干(2.1Gi) ──► 换出匿名页
+                                                        │
+                                          Swap 耗尽(F3) ▼
+                                            分配失败 ──► OOM killer(F1)
+                                                        │
+                                              杀掉 java ──► 容器重启
+                                                        │
+                                          JIT/缓存冷启动 ──► CPU↑ 延迟↑ ──► 超时
 
-PS C:\Users\sky12>
-PS C:\Users\sky12> Write-Host "`n===== Qwen4 自定义模型路径映射 ====="
+磁盘 96%(F4) ──┬─► 写失败/重试（mysql 提交、docker 日志、临时文件）──► 请求堆积
+               └─► 日志/镜像/binlog 持续写入 ──► IO↑ ──► await↑
 
-===== Qwen4 自定义模型路径映射 =====
-PS C:\Users\sky12> $f = "$Root\strata_control\qwen4_family.py"
-PS C:\Users\sky12> Select-String -Path $f `
->>     -Pattern "custom|MODEL_FILES|PLE_FILES|prepared|own_files|custom_id" `
->>     -Context 3,7
+IO/换页升高 ──► 进程进入 D（不可中断睡眠）状态 ──► load average 被抬高(F8)
+请求堆积 ──► 线程/连接/缓冲区增多 ──► 内存进一步上涨 ──► 回到起点（正反馈环）
+```
 
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:500:PLE_KINDS = ("Q4", "Q8")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:501:DEFAULT_PLE = "Q4"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:502:FILE_PREFIX = "Qwen4-35B-A3B-"
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:503:MODEL_FILES = {"Compact": "Qwen4-35B-A3B
--Compact.strata", "Balanced": "Qwen4-35B-A3B-Balanced.strata", "Ultra": "Qwen4-35B-A3B-Ultra.strata"}
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:504:PLE_FILES = {"Q4": "Qwen4-35B-A3B-PLE-Q4
-.gguf", "Q8": "Qwen4-35B-A3B-PLE-Q8_0.gguf"}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:505:MTP_FILE = "Qwen4-35B-A3B-MTP.strata"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:506:VISION_FILE = "Qwen4-35B-A3B-Vision.stra
-ta"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:507:LOOP_FILE = "Qwen4-35B-A3B-Loop.safetens
-ors"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:508:#: Loop (2 steps): the model's recurrent
--depth adapter (147 MB).  When it is on, the engine runs a 2-step recurrent-depth pass (thinks each word twice: slower,
- a little closer to the original model).  OFF by
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:509:#: default; optional and small: the file
- is fetched and handed to the engine ONLY when Loop is on.  Shown only for Qwen4 with Strata's own quant.  CLI: `--loop
- on|off`, run config key `qwen4_loop`.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:510:DEFAULT_LOOP = False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:511:LOOP_STEPS = 2
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1700:    "AD-Uncensored-Q6_K": "AtomicChat Q
-wen4 Uncensored v6 Q6_K GGUF with the Q8_0 word table (CUDA)",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1701:    "AD-Uncensored-Q8_0": "AtomicChat Q
-wen4 Uncensored v6 Q8_0 GGUF with the Q8_0 word table (CUDA)",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1702:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1703:    "UD-Q4_K_XL": "Unsloth's UD-Q4_K_XL
- GGUF of the model (community-supported); prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1704:    "UD-IQ4_XS": "Unsloth's UD-IQ4_XS G
-GUF of the model (community-supported): faster, fits fully on a 24 GB card; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1705:    "UD-IQ3_XXS": "Unsloth's UD-IQ3_XXS
- GGUF of the model (community-supported): the smallest, for 12 to 16 GB cards; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1706:    "UD-Q5_K_XL": "Unsloth's UD-Q5_K_XL
- GGUF of the model (community-supported); prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1707:    "UD-Q6_K_XL": "Unsloth's UD-Q6_K_XL
- GGUF of the model (community-supported); prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1708:    "UD-Q8_K_XL": "Unsloth's UD-Q8_K_XL
- GGUF of the model (community-supported); prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1709:    "UD-Q4_K_M": "Unsloth's UD-Q4_K_M G
-GUF of the model (community-supported): a little smaller than UD-Q4_K_XL; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1710:    "GSQ-RCO-IQ2_S": "ISTA-DASLab's GSQ
--RCO IQ2_S GGUF of the model, 2.75 bits per weight (community-supported): the smallest, for 16 GB cards; has its own dr
-aft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1711:    "GSQ-RCO-Q2_K_XL": "ISTA-DASLab's G
-SQ-RCO Q2_K_XL GGUF of the model, 3.00 bits per weight (community-supported): compact K-quant mix for 12 to 16 GB cards
-; has its own Dec-7 draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1712:    "GSQ-RCO-IQ3_XXS": "ISTA-DASLab's G
-SQ-RCO IQ3_XXS GGUF of the model, 3.25 bits per weight (community-supported): the best quality of ISTA's small builds;
-has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1713:    "GSQ-RCO-IQ3_S": "ISTA-DASLab's GSQ
--RCO IQ3_S GGUF of the model, 3.50 bits per weight (community-supported): the largest of ISTA's builds, for 24 GB cards
- or more; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1714:    "GSQ-RCO-IQ3_XXS-abliterated": "SC1
-17's abliterated (uncensored) GSQ-RCO IQ3_XXS GGUF of the model, 3.25 bits per weight (community-made): ISTA's IQ3_XXS
-with fewer refusals; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1715:    "GSQ-RCO-IQ2_S-abliterated": "SC117
-'s abliterated (uncensored) GSQ-RCO IQ2_S GGUF of the model, 2.75 bits per weight (community-made): ISTA's IQ2_S with f
-ewer refusals, for 12 to 16 GB cards; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1716:    "UkisAI-GSQ-RCO-IQ2_S": "UkisAI's S
-wift fine-tune as a GSQ-RCO IQ2_S GGUF, 2.75 bits per weight (community-supported): the smallest, for 16 GB cards; has
-its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1717:    "UkisAI-GSQ-RCO-Q2_K_XL": "UkisAI's
- Swift fine-tune as a GSQ-RCO Q2_K_XL GGUF, 3.00 bits per weight (community-supported): compact K-quant mix for 12 to 1
-6 GB cards; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1718:    "UkisAI-GSQ-RCO-IQ3_XXS": "UkisAI's
- Swift fine-tune as a GSQ-RCO IQ3_XXS GGUF, 3.25 bits per weight (community-supported): the best quality of the small b
-uilds; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1719:    "UkisAI-GSQ-RCO-IQ3_S": "UkisAI's S
-wift fine-tune as a GSQ-RCO IQ3_S GGUF, 3.50 bits per weight (community-supported): the largest, for 24 GB cards or mor
-e; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1720:    "GSQ-RCO-Q3_K_XXS": "ISTA-DASLab's
-GSQ-RCO K-quant Q3_K_XXS GGUF of the model, 3.0 bits per weight (community-supported): small, for 16 GB cards; has its
-own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1721:    "GSQ-RCO-Q3_K": "ISTA-DASLab's GSQ-
-RCO K-quant Q3_K GGUF of the model, 3.5 bits per weight (community-supported): a balance of size and quality for 16 to
-24 GB cards; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1722:    "GSQ-RCO-Q3_K_XL": "ISTA-DASLab's G
-SQ-RCO K-quant Q3_K_XL GGUF of the model, 4.0 bits per weight (community-supported): higher quality, for 24 GB cards; h
-as its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1723:    "GSQ-RCO-Q4_K_S": "ISTA-DASLab's GS
-Q-RCO K-quant Q4_K_S GGUF of the model, 4.5 bits per weight (community-supported): the best quality of their builds, fo
-r 24 GB cards or more; has its own draft layer; prepared for the engine at install",
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1724:    "GSQ-RCO-Q4_K_S-abliterated": "Abir
-ay's abliterated (uncensored) GSQ-RCO K-quant Q4_K_S GGUF of the model, 4.5 bits per weight (community-made): ISTA's Q4
-_K_S with fewer refusals; has its own draft layer; prepared for the engine at install",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1725:    "Compact": "the smallest build: for
- a 12 to 16 GB graphics card, or a Mac or PC with limited memory",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1726:    "Balanced": "the middle build: for
-a 24 GB graphics card",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1727:    "Ultra": "the best quality: for a c
-ard of 32 GB or more",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1728:}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1729:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1730:# ---- the fourth build: Unsloth's UD-Q
-4_K_XL GGUF (owner, 2026-12-04), run by the SAME strata-q4-lite engine through community PR #7774's path ----
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1731:#: ALL VALUES HERE ARE PROVISIONAL unti
-l lane Q4-GGUF sends the exact repo, revision, sizes and sha256 (a size or sha of None = not pinned yet: any size is ta
-ken, nothing is verified by hash).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1748:#: tensor, the Dec-7 draft layer blk.40
- included, byte-identical to ISTA's (same size, same layout: the trunk view, the in-file drafter and the PLE table are
-ISTA's).  Opt-in only: never recommended by the fit rule.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1749:ABL_BUILDS = ("GSQ-RCO-IQ3_XXS-ablitera
-ted", "GSQ-RCO-IQ2_S-abliterated")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1750:#: UkisAI's Swift fine-tune as GSQ-RCO
-GGUFs (ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF, Apache-2.0), on ISTA's allocation: the same 911 tensors, types and offs
-ets as ISTA's IQ3_XXS and IQ2_S (checked on the headers).
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1751:#: The build ids are "UkisAI-GSQ-RCO-<q
-uant>", not "Swift-GSQ-RCO-<quant>": "swift-" is the tag of the Qwen3.8-Flash-Next Swift 1.5 family (setup.py FAMILIES[
-"swift"], custom_models.FAMILY_TAGS, the app's short names),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1752:#: so no build id, model id or config n
-ame of this family can ever start with a Flash-Next family tag.  The files stay named Swift-Qwen4-35B-A3B-GSQ-RCO-* as
-UkisAI published them.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1753:UKIS_BUILDS = ("UkisAI-GSQ-RCO-IQ2_S",
-"UkisAI-GSQ-RCO-Q2_K_XL", "UkisAI-GSQ-RCO-IQ3_XXS", "UkisAI-GSQ-RCO-IQ3_S")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1754:#: 0.2.32: ISTA-DASLab's GSQ-RCO "kquan
-ts" (K-quant expert mixes: Q2_K / Q3_K / Q4_K / IQ4_XS and Strata's own Q2_0, ggml 42), the same 911-tensor layout as t
-he other GSQ-RCO files (blk.40 = the
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1755:#: in-file draft layer, Q4_K; shard 2 =
- the model's PLE table, which is not in their repo: the pinned Q8_0 table, as the ISTA rows).  THE REPO IS ONE CONSTANT
-: every row reads KQ_REPO / KQ_REVISION, and every file is
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1756:#: pinned by size and SHA-256, so the s
-ame files under another repo need only these two lines changed.  KQ_PUBLIC: the repo is private until the makers publis
-h it; while False the four builds are never offered
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1757:#: (gsq_hidden says why) and setup take
-s them only from files already on the disk (--gguf-dir): the released app never downloads from a private repo, and no t
-oken is ever used or stored by Strata.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1758:KQ_BUILDS = ("GSQ-RCO-Q3_K_XXS", "GSQ-R
-CO-Q3_K", "GSQ-RCO-Q3_K_XL", "GSQ-RCO-Q4_K_S")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1771:GGUF_REPO = "unsloth/Qwen4-35B-A3B-GGUF
-"                   # public Hugging Face, never re-hosted
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1772:GGUF_REVISION = "252c8a4e6592fd0e6e9a60
-3f0230eb55eddcbe5c"   # 2026-12-07 Unsloth MTP update (blk.40.* updated; blk.0..39, PLE shard 2, mmproj byte-identical
-to 85a51187); setup.py builds the file addresses from the repo, this revision and the path
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1773:#: THE per-quant table (all six Unsloth
- rows at GGUF_REVISION 252c8a4e; earlier 2026-12-04 85a51187 shard 1 hashes are accepted in GGUF_FILES_EARLIER without
-re-downloading).  Only shard 1 differs per quant: (local name, bytes, sha256 = the HF LFS oid, checked after the downlo
-ad).  `trunk_view` is the
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1774:#: size of the prepared trunk view (qwe
-n4_split_gguf) and `pack` the iq_pack output, `extra_gb` the disk the install writes beyond the download (trunk view +
-pack + the drafter runtime), `vram_min_gib` the
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1775:#: card that holds the trunk (below it
-the rest streams from RAM: a warning, never a block), `top1`/`kl` the golden probe against BF16.  trunk_view for UD-IQ4
-_XS is an ESTIMATE (not run); every other number was measured.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1776:GGUF_QUANTS = {
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1777:    "AD-Uncensored-IQ2_XXS": {"title":
-"AD-Uncensored-IQ2_XXS (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ2_XXS"], "top1": None, "kl": None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1778:        "vram_min_gib": 14.8, "extra_gb
-": 14.6, "ple": "IQ4_NL", "mtp_in_file": True, "backends": ("cuda",),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1779:        "repo": "AtomicChat/Qwen4-35B-A
-3B-Uncensored-GGUF", "revision": "c2fc3f679f1b67e461fb304a25985f73804dfbf5",
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1780:        "shard1": ("Qwen4-35B-A3B-Uncen
-sored-AD-IQ2_XXS-00001-of-00002.gguf", 11_619_170_592, "826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae159
-7"), "remote": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf"},
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:1781:    "AD-Uncensored-IQ2_XS": {"title": "
-AD-Uncensored-IQ2_XS (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ2_XS"], "top1": None, "kl": None,
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2041:            return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2042:        if role != "shard2":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2043:            return False
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2044:        names = {n for n, _b, _s in ggu
-f_ple_files_of(build)} | {"Qwen4-35B-A3B-ngram-Q8_0.gguf"}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2045:        for d in dirs:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2046:            if not d:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2047:                continue
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2048:            try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2049:                if any(p.is_file() for
-p in Path(d).glob("Qwen4-35B-A3B-*-00002-of-00002.gguf")) or any(p.is_file() for p in Path(d).glob("Swift-Qwen4-35B-A3B
--*-00002-of-00002.gguf")):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2050:                    return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2051:                if any((Path(d) / n).is
-_file() or (Path(d) / "ngram" / n).is_file() for n in names):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2243:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2244:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2245:# ---- the main-engine (`strata`) route
- for `.strata` tiers on CUDA / HIP / SYCL (every tier since 0.2.34; the engine declares capability "strata_on_main") --
---
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2246:#: Everything is prepared once under D
-= <models>/qwen4-35b-a3b/main/<tier>/:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2247:#:   D/<Tier>.gguf            qwen4_str
-ata_to_gguf.py (Q4S_ROT=0, un-rotated dense GGUF + qwen4exp.strata_experts pointing at <Tier>.strata)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2248:#:   D/pack/                  iq_pack.p
-y --compat-bf16, then qwen4_strata_pack_fix.py D/pack --q4s --strata <Tier>.strata (native_experts.txt v6)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2249:#:   D/profile.bin            calibrate
-d hot-expert STRP v1 profile (CALIBRATED_PROFILE_FILE or .strata expert_hot_order, uniform fallback)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2250:#:   D/mtp/rt/                qwen4_mtp
-_strata_rt.py --strata MTP.strata --out D/mtp/rt (dense.bin/dense.txt + experts.txt format=q4s, zero experts.bin copy)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2251:#:   D/vision/mmproj-...gguf  qwen4_vis
-ion_strata_to_gguf.py --strata Vision.strata --out D/vision/mmproj-Qwen4-35B-A3B-Vision.gguf
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2252:MAIN_SUBDIR = "main"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2253:MAIN_TOOLS = {**METAL_TOOLS, "mtp_rt":
-"tools/qwen4_mtp_strata_rt.py"}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2387:    if source_path is None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2388:        return True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2389:    try:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2390:        from strata_control import prep
-ared_files
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2391:        if prepared_files.source_state(
-gguf, Path(source_path)) == "changed":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2392:            return False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2393:    except Exception:
-                      # noqa: BLE001
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2394:        pass
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2395:    named = _gguf_strata_experts_path(g
-guf)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2396:    if named:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2397:        try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2398:            a = os.path.normcase(str(Pa
-th(named).expanduser().resolve()))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2407:def main_paths_for(source_folder, build
-: str, *, data_dir=None, source_path=None) -> dict:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2408:    """Resolve main-engine conversion p
-aths: reuse an existing `<source_folder>/main/<build>` conversion in place
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2409:    when its required output is present
- and its source identity does not conflict with `source_path`,
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2410:    otherwise write fresh `--model-path
-` prepared data into `data_dir` when a separate `data_dir` is given."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2411:    in_source = main_paths(source_folde
-r, build)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2412:    separate_data = False
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2413:    if data_dir is not None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2414:        try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2415:            separate_data = Path(data_d
-ir).expanduser().resolve() != Path(source_folder).expanduser().resolve()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2416:        except OSError:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2417:            separate_data = True
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2954:    per_layer_token_embd.weight."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2955:    from pathlib import Path as _Path
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2956:    here = _Path(folder)
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2957:    for name, _size, _sha in gguf_ple_f
-iles_of(build):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2958:        candidate = here / name
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2959:        if candidate.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2960:            return candidate
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2961:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2962:        from strata_control import mode
-ls as _models
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2963:    except Exception:
-                           # noqa: BLE001
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2964:        return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2968:    return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2969:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2970:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2971:def gguf_ple_files_of(build=None) -> li
-st[tuple]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2972:    """Every PLE table file the engine
-reads for this build, the pinned one first: [(name, bytes, sha256)] (the row's "ple" shard, then its "ple_extra" tables
-)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2973:    q = _quant(build)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2974:    out = [GGUF_PLE_SHARDS[gguf_ple_kin
-d(q)][:3]]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2975:    out += [GGUF_PLE_EXTRA[k][:3] for k
- in GGUF_QUANTS[q].get("ple_extra") or ()]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2976:    return out
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2977:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2978:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2981:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2982:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2983:def gguf_trunk_view(build=None) -> str:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2984:    """The prepared trunk view's file n
-ame: `trunk40.gguf` for the default build (what every earlier install wrote), `trunk40-<quant>.gguf` for another, so tw
-o quants share one folder."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2985:    q = _quant(build)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2986:    return GGUF_TRUNK_VIEW if q == GGUF
-_BUILD else GGUF_TRUNK_VIEW.replace(".gguf", "-" + q + ".gguf")
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2987:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2988:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2989:def gguf_title(build=None) -> str:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2990:    return GGUF_QUANTS[_quant(build)]["
-title"]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:2991:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3134:    - Fresh install: atomically publish
-es `load_calibrated_profile` (`terminal/data/qwen4_strp_ranks.bin`),
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3135:      falling back to the uniform STRP
-profile when missing or corrupt.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3136:    - Existing file matching the genera
-ted uniform SHA-256: atomically migrates it to the calibrated profile.
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3137:    - Any existing custom, learned, or
-already-calibrated profile: preserved untouched.
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3138:    On SYCL / HIP / Metal: preserves ex
-isting behavior (if missing, delegates to `write_uniform_profile`;
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3139:    never modifies an existing file).
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3140:    Returns `"calibrated"`, `"migrated"
-`, `"uniform"`, or `"existing"`."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3141:    out = Path(path)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3142:    be = str(backend or "cuda").strip()
-.lower()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3143:    if be != "cuda":
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3144:        if out.is_file():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3249:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3250:def build_file(build: str = DEFAULT_BUI
-LD) -> str:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3251:    try:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3252:        return MODEL_FILES[build]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3253:    except KeyError:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3254:        raise KeyError(build) from None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3255:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3256:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3257:def ple_file(ple: str = DEFAULT_PLE) ->
- str:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3258:    try:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3259:        return PLE_FILES[ple]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3260:    except KeyError:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3261:        raise KeyError(ple) from None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3262:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3263:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3264:def ple_on_disk(wanted: str, asked, pre
-sent) -> tuple[str, str | None]:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3265:    """(table, note): the PLE table a s
-etup run of a .strata build uses.  The one the person named (`asked`) is theirs.  Otherwise the recommended one (`wante
-d`), unless it is not on the disk and the other
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3266:    table is: the two are interchangeab
-le (Q8_0 is the better of the two, Q4 starts and serves as well), so a PC that already holds a complete table is never
-sent to download the other one: a re-plan after
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3267:    an update chose Q8_0, the 21.8 GB d
-ownload then failed, and a model that had been working did not start (#8196).  `present(file name)` says whether that f
-ile is on the disk, whole.  `note` is one
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3268:    plain sentence when the table chang
-ed, else None."""
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3269:    if asked or wanted not in PLE_FILES
-:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3270:        return (asked or wanted), None
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3271:    if present(PLE_FILES[wanted]):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3272:        return wanted, None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3273:    for other in PLE_KINDS:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3274:        if other != wanted and present(
-PLE_FILES[other]):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3275:            return other, f"the {other}
- PLE table is already on this computer, so it is used and the {wanted} one is not downloaded"
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3276:    return wanted, None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3277:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3278:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3279:def files_of(build: str | None = None,
-vision: bool = DEFAULT_VISION, mtp: bool = DEFAULT_MTP, ple: str | None = None, loop: bool = DEFAULT_LOOP) -> list[str]
-:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3280:    """The files one choice needs, in d
-ownload order: the model, the PLE table, then the Vision shard, the MTP sidecar and the Loop file when wanted (Loop onl
-y when on).  `build` None is the default build."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3281:    build = build or DEFAULT_BUILD
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3303:    The v2 file is a valid install: not
-hing here changes it, and no other part of Strata fetches v3 on its own.  Cheap: one stat and the small finish mark."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3304:    if build not in BUILDS:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3305:        return None
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3306:    name = MODEL_FILES[build]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3307:    if name not in FILES_V2:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3308:        return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3309:    p = Path(folder) / name
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3310:    try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3311:        if not p.is_file() or p.stat().
-st_size != FILES_V2[name][0] or p.with_name(p.name + ".part").exists():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3312:            return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3313:        try:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3424:    named = build_of_file(path) or buil
-d_of_converted_file(path) or build_of_gguf_file(path)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3425:    if named:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3426:        return named
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3427:    if str(path or "").lower().endswith
-(".gguf"):             # a GGUF of the person's own (an imported or custom-label build): the engine of the GGUF builds,
- as the app host reads it (qwen4.mjs qwen4BuildOfConfig)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3428:        return GGUF_BUILD
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3429:    return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3430:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3431:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3432:def build_of_file(path) -> str | None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3433:    """"Qwen4-35B-A3B-Balanced.strata"
--> "Balanced", None for anything else."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3434:    name = str(path or "").replace("\\"
-, "/").rsplit("/", 1)[-1]
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3435:    for b, f in MODEL_FILES.items():
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3436:        if name == f:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3437:            return b
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3438:    return None
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3439:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3440:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3441:def is_qwen4_model_path(path) -> bool:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3442:    """True when a path names a Qwen4-3
-5B-A3B file of the family (a build, the sidecar, the Vision shard, a PLE table or the Loop file)."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3505:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3506:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3507:def required_files_missing(args) -> lis
-t[str]:
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3508:    """The prepared files a start's own
- arguments name that are not on the disk: the trunk view (--native, --native-dense-gguf), the PLE shard (--ple-gguf), t
-he pack folder (--pack), the expert profile
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3509:    (--expert-profile) and a .strata bu
-ild's model (--model).  A relative value is not judged (nothing to check it against).  The model cannot start without t
-hem: the start says which one."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3510:    flags = {"--native": "file", "--nat
-ive-dense-gguf": "file", "--ple-gguf": "file", "--expert-profile": "file", "--model": "file", "--pack": "dir"}
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3511:    out, seen = [], set()
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3512:    words = [str(a) for a in args or []
-]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3513:    for i, a in enumerate(words[:-1]):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3514:        kind = flags.get(a)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3515:        value = words[i + 1]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3663:    """Is the family in the menus: rele
-ased, a source set by hand, STRATA_QWEN4_SHOW=1, or at least one model file already in `folder`."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3664:    if released() or sources(env, cfg)
-or shown(env):
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3665:        return True
-> E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3666:    return bool(folder is not None and
-(any(n in local_files(folder) for n in MODEL_FILES.values()) or local_gguf_files(folder)))
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3667:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3668:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3669:def find_file(name: str, model: str | o
-s.PathLike | None, extra_dirs=(), *, aliases: tuple[str, ...] = ()) -> Path | None:
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3670:    """Find a file beside the model or
-in extra_dirs. Try the managed name first and check its pinned size."""
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3671:    dirs = ([Path(model).parent] if mod
-el else []) + [Path(d) for d in extra_dirs]
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3672:    pin = size_of(name)
-  E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py:3673:    for filename in (name, *aliases):
+**关键点：load average 统计的是 R（可运行）+ D（不可中断睡眠）两类任务。** 在内存换页 + 磁盘接近满的场景下，D 状态会显著抬高 load，因此 **load 8.72 本身不能证明 CPU 饱和**，必须做 R/D 分解才能定性。这是本次分析里最容易被误判的一环。
 
+**另一个关键点：OOM killer 按 `oom_score`（主要看 RSS，可被 `oom_score_adj` 调整）选牺牲品，受害者不一定是最初的元凶。** 被杀的 `java` 很可能只是"最大的那个"，而不是"涨得最快的那个"。
 
-PS C:\Users\sky12>
+---
+
+# 三、按优先级排列的排查步骤
+
+## P0 —— 先取证，不做任何变更（5 分钟内）
+
+任何 `restart` / `prune` / 调参都会销毁现场。先把证据落盘。
+
+```bash
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+# 1) 系统基线
+date > 00-meta.txt
+uname -a >> 00-meta.txt
+nproc >> 00-meta.txt
+lscpu | grep -E '^(CPU\(s\)|Core|Socket|Model name|NUMA)' >> 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ >> 00-meta.txt   # cgroup2fs=v2, tmpfs=v1
+cat /proc/meminfo > 00-meminfo.txt
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio >> 00-meta.txt
+```
+**观察点**：`nproc` 决定 load 是否饱和；`stat -fc` 决定后续读哪个 cgroup 路径；`MemTotal` 与虚机/物理机确认。
+
+```bash
+# 2) 完整 OOM 上下文（不要只看 tail 一行）
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup' > 01-oom.txt
+journalctl -k --since '-6 hours' --no-pager | grep -iE 'oom|killed' >> 01-oom.txt
+```
+**观察点**：
+- 是否出现 `Memory cgroup out of memory` → cgroup OOM（容器限额问题）
+- 还是纯 `Out of memory` → 全局 OOM（主机内存问题）
+- OOM 行的**时间戳**，用于和超时时间对齐
+- 完整块里的 `constraint=`、`oom_score_adj=`、被杀进程的 `total-vm/rss`
+
+```bash
+# 3) 容器状态与重启历史
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}\t{{.ID}}' > 02-containers.txt
+docker inspect -f '{{.Name}} OOMKilled={{.State.OOMKilled}} Exit={{.State.ExitCode}} Restart={{.RestartCount}} Started={{.State.StartedAt}} Finished={{.State.FinishedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} OomScoreAdj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}}' $(docker ps -aq) > 02-inspect.txt
+docker events --since 6h --until now > 02-events.txt
+```
+**观察点**：`OOMKilled=true` + `RestartCount>0` + `StartedAt` 紧跟 OOM 时间 → 确认"OOM→重启→冷启动超时"链路；`Policy` 决定是否会自动重启；是否有第三个容器。
+
+```bash
+# 4) 资源压力与瞬时快照
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c >> 03-psi.txt
+docker stats --no-stream > 03-stats.txt
+```
+**观察点**：
+- **PSI 是本次最有价值的一条**：`/proc/pressure/memory` 的 `some avg10` 高 → 内存是瓶颈；`io` 高 → IO 是瓶颈；`cpu` 高 → CPU 是瓶颈。三选一，直接定性。
+- `vmstat` 的 `si`/`so` 持续非零 → **正在换页（thrashing）**；若接近 0 而 swap 已用 3.8Gi → swap 里是冷页，当前不是瓶颈。
+- `vmstat` 的 `b` 列（阻塞）和 `wa` 列高 → D 状态撑起了 load。
+- `ps` 状态计数：R 多 = CPU 饱和；D 多 = IO/换页阻塞。
+- `ps --sort=-rss` 找出容器外那 8.3GiB 的去向。
+
+## P1 —— 定位内存元凶（10–20 分钟）
+
+```bash
+# 5) 每个容器的真实内存构成（以 cgroup 为准，不信 docker stats）
+CID=$(docker inspect -f '{{.Id}}' app)
+# cgroup v2:
+cat /sys/fs/cgroup/system.slice/docker-$CID.scope/memory.current
+cat /sys/fs/cgroup/system.slice/docker-$CID.scope/memory.max
+cat /sys/fs/cgroup/system.slice/docker-$CID.scope/memory.swap.current
+cat /sys/fs/cgroup/system.slice/docker-$CID.scope/memory.stat
+# cgroup v1:
+cat /sys/fs/cgroup/memory/docker/$CID/memory.usage_in_bytes
+cat /sys/fs/cgroup/memory/docker/$CID/memory.limit_in_bytes
+cat /sys/fs/cgroup/memory/docker/$CID/memory.max_usage_in_bytes
+cat /sys/fs/cgroup/memory/docker/$CID/memory.failcnt
+cat /sys/fs/cgroup/memory/docker/$CID/memory.stat
+```
+**观察点**：
+- `memory.stat` 里的 `anon`（或 v1 的 `rss`）vs `file`（page cache）→ 拆出真实匿名内存，解决 U5。
+- **`memory.failcnt`**：非零且增长 → 该容器**确实撞过限额**，即使此刻 stats 显示没撞。这是判断 cgroup OOM 的硬证据。
+- `memory.max_usage_in_bytes`（v1）/ `memory.peak`（新内核 v2）→ 历史峰值，对比当前值看是否还在涨。
+- `memory.swap.current` → 该容器被换出了多少。
+
+```bash
+# 6) 全机 swap 分布：谁被换出去了
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && \
+    echo "$s $(basename $(dirname $f)) $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20
+```
+**观察点**：swap 集中在哪个进程/容器；如果集中在 mysql 或某个常驻进程，说明是长期换出（冷页）；如果集中在 app 且数值大，说明刚发生过换页。
+
+```bash
+# 7) JVM 侧（假设 app 是 java）
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo' > 04-jvmcmd.txt
+docker exec app sh -c 'cat /proc/1/status | grep -E "VmRSS|VmSwap|Threads"' >> 04-jvmcmd.txt
+docker exec app sh -c 'ls /proc/1/task | wc -l' >> 04-jvmcmd.txt
+docker exec app jcmd 1 VM.flags > 04-jvmflags.txt
+docker exec app jcmd 1 GC.heap_info > 04-heapinfo.txt
+docker exec app jstat -gcutil 1 1000 20 > 04-gcutil.txt
+```
+**观察点**：
+- `VM.flags` 里有没有 `MaxHeapSize` / `MaxRAMPercentage` → 解决 U6。若 JVM 没识别容器限额，会按主机 31Gi 推算堆，直接导致全局 OOM。
+- `GC.heap_info` 的 used/committed vs `MaxHeapSize` → 堆是"配置太小"还是"用满了"。
+- `jstat -gcutil` 的 `O`（老年代）持续接近 100、`FGC` 快速增长且 `FGCT` 单次很大 → **GC 停顿型超时**，这本身就能解释请求超时。
+- `Threads` 数量：每线程默认 1MB 栈，几千线程会吃掉数 GB 堆外内存。
+
+> ⚠️ 谨慎项：`jmap -histo:live` 会触发一次 Full GC 并 STW，在生产时段执行等于人为制造一次超时。要做的话安排在低峰，或改用 `jmap -histo`（不 live，不停顿，但含垃圾对象）。堆转储 `jmap -dump` 体积≈堆大小，**当前根分区只剩 4G，12.5GiB 的堆写不下**，必须先确认落盘路径有空间。
+
+```bash
+# 8) MySQL 侧
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN \
+('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running',\
+'Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg','Aborted_connects');"
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size';"
+mysql -e "SHOW FULL PROCESSLIST;"
+mysql -e "SHOW ENGINE INNODB STATUS\G" > 05-innodb.txt
+mysql -e "SHOW VARIABLES LIKE 'slow_query_log%'; SHOW VARIABLES LIKE 'long_query_time';"
+mysql -e "SHOW BINARY LOGS;"        # 8.0；5.7 用 SHOW BINARY LOGS 同样可用
+mysql -e "SHOW VARIABLES LIKE 'binlog_expire_logs_seconds';"   # 5.7: expire_logs_days
+```
+**观察点**：
+- `Threads_running` 持续高 → DB 是超时源头。
+- `Innodb_buffer_pool_reads / read_requests` 比值高 → 缓存命中率低，配合 buff/cache 只剩 2.1Gi，说明**数据在反复读盘**。
+- `SHOW ENGINE INNODB STATUS` 里的 `History list length`、`Semaphores`、`LATEST DETECTED DEADLOCK`。
+- binlog 总量 → 磁盘占用的候选来源。
+
+## P2 —— 磁盘与 IO（10 分钟）
+
+```bash
+# 9) 磁盘：块 + inode + 分层归因
+df -h; df -i
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20
+docker system df -v > 06-dockerdf.txt
+journalctl --disk-usage
+```
+**观察点**：`df -i` 是否 inode 先满；`du -x` 的 `-x` 保证不跨文件系统；`docker system df -v` 拆出 images / containers（可写层）/ volumes / build cache 各占多少。
+
+```bash
+# 10) 容器日志体积（只看，不删）
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | \
+  while read n p; do echo "$n $(du -h "$p" 2>/dev/null | cut -f1)"; done
+docker inspect -f '{{.Name}} {{json .HostConfig.LogConfig}}' $(docker ps -aq)
+```
+**观察点**：单个 json-file 日志是否已达数百 MB～数 GB；`LogConfig` 里有没有配 `max-size`/`max-file`——没配就是无界增长。
+
+```bash
+# 11) 已删除但仍被占用的文件（空间不释放的常见原因）
+lsof -nP +L1 2>/dev/null | head -40
+```
+**观察点**：有没有进程持有已删除的大文件句柄。这类空间 `du` 看不到、`rm` 也释放不了，只能通过让持有者重开文件句柄解决。
+
+```bash
+# 12) IO 压力归因（需 sysstat）
+iostat -x 1 10
+pidstat -d 1 5
+cat /proc/pressure/io
+```
+**观察点**：`await`、`aqu-sz`、`%util`（NVMe 上 %util 易饱和，优先看 await 和 aqu-sz）；`pidstat -d` 找出读写大户是 mysql、dockerd 还是 app。
+
+## P3 —— 应用层时间线对齐（决定因果）
+
+```bash
+# 13) 把超时时间点和 OOM 时间点对齐
+dmesg -T | grep -i 'killed process' | tail -5          # OOM 时刻
+grep -riE 'timeout|timed out|deadline' /var/log/app/ 2>/dev/null | tail -50
+docker logs --timestamps --tail 500 app 2>&1 | tail -100
+```
+**观察点**：超时是否成簇出现在 OOM/容器重启前后几分钟。若超时时间与 OOM 无关，说明内存只是**并发症状**，真因在别处（下游依赖、GC、锁、磁盘）。
+
+---
+
+# 四、临时止损 vs 长期根因修复
+
+## 4.1 临时止损（可逆、不改内核参数、不删日志、不重启全部容器）
+
+| 动作 | 命令 | 前提与理由 |
+|---|---|---|
+| **只重启出问题的那一个容器**（且仅在确认它已处于异常状态时） | `docker restart app` | 不是"重启所有容器"。仅当 `RestartCount` 异常或进程状态明显劣化时执行，执行前已取证 |
+| **给 swap 加缓冲垫**（不是关闭 swap） | `fallocate -l 4G /swapfile2 && chmod 600 /swapfile2 && mkswap /swapfile2 && swapon /swapfile2` | swap 已用 95%，加一块可延缓 OOM 触发；这是缓冲，不是修复 |
+| **收敛单个容器的换出量** | `docker update --memory-swap 14g app`（在现有 16g 限额下限制其 swap 占用） | 防止单个容器无限换出拖垮全机 IO |
+| **规范化的磁盘回收**（不删日志本体） | `docker builder prune -f`、`docker image prune -f`（先 `docker system df -v` 确认无在用镜像）；`journalctl --vacuum-size=2G`；对容器日志**配置轮转**而非 `rm` | 只清可再生的构建缓存/旧镜像/归档日志，不动业务数据 |
+| **给容器日志补上轮转** | 在 compose 或 `daemon.json` 设 `log-opts: {max-size: "100m", max-file: "3"}`，然后**只重建受影响的容器** | 阻断无界增长的源头 |
+| **给 JVM 加证据采集**（下次 OOM 自动留现场） | 启动参数追加 `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps` | ⚠️ 堆转储≈堆大小，**当前 4G 剩余空间放不下 12.5GiB 的堆**，必须先确认 `/data` 有空间或挂新盘 |
+| **降低 mysql 缓存压力（可选）** | 临时 `SET GLOBAL innodb_buffer_pool_size = <较小值>;`（8.0 支持在线调整） | 仅在确认 DB 缓存挤占应用内存时；需记录原值以便回滚 |
+
+## 4.2 长期根因修复
+
+1. **限额重新配平（最可能的结构性问题）**：当前 16+12=28GiB 限额 vs 31GiB 物理内存，余量仅 3GiB，而实测 buff/cache 只有 2.1Gi、swap 已用 3.8Gi。原则：**所有容器限额之和 + 宿主开销 + 目标 page cache ≤ 物理内存**。按实测 RSS 峰值 + 30% 余量重设，而不是拍脑袋。
+2. **JVM 容器感知**：显式设置 `-XX:MaxRAMPercentage=60~70`（或固定 `-Xmx`），并让 `-Xmx + Metaspace + 线程栈 + 直接内存 + 代码缓存 < 容器限额`。当前若 JVM 按主机 31Gi 推算堆，就是全局 OOM 的直接成因。
+3. **定位并修复内存增长源**：用 `memory.max_usage_in_bytes` 的时间序列判断是"稳态大"还是"持续增长"；持续增长才做堆转储分析（MAT / `jcmd GC.class_histogram`）。**在没拿到增长曲线前，不要先下"泄漏"的结论。**
+4. **磁盘治理**：容器日志轮转、`binlog_expire_logs_seconds` 设上限、镜像/构建缓存定期 GC、根分区扩到能承载峰值 + 30% 余量、80% 触发告警。
+5. **`vm.swappiness` 只在测量后调整**：仅当 `/proc/pressure/memory` 显示换页频繁、且确认是应用页被过早换出时才动；否则保持默认。这属于"有数据支撑的参数调整"，不是随手调。
+6. **监控补齐**：采集 `memory.failcnt`、`memory.peak`、PSI 三项、`df` 使用率、OOM 事件、容器 `RestartCount`。当前这些全靠事后 `dmesg` 发现，说明可观测性缺失。
+7. **容量决策**：如果实测稳态需求确实超过 31GiB，则加内存或把 mysql 迁出单机——限额调参只能重排，不能创造容量。
+
+---
+
+# 五、还需要收集的数据（对应第一节 U1–U13）
+
+1. `nproc` / `lscpu` 输出 —— 判定 load 与 CPU%
+2. **完整**的 `dmesg -T` OOM 段落（含时间戳、`Memory cgroup` 字样、`constraint=`、`oom_score_adj=`）
+3. PID 18231 的归属容器；各容器 `RestartCount` / `OOMKilled` / `StartedAt`
+4. `/proc/meminfo` 全文（重点 `MemAvailable`、`Committed_AS`、`CommitLimit`、`Slab`、`SReclaimable`、`Shmem`）
+5. 每容器 `memory.stat`（anon vs file）、`memory.failcnt`、`memory.max_usage_in_bytes`、`memory.swap.current`
+6. `/proc/pressure/{cpu,memory,io}` 采样
+7. `vmstat 1 30` + `iostat -x 1 10` + `pidstat -d 1 5` 采样
+8. `ps -eo state` 计数（R/D 分解）
+9. `du -x` 分层结果 + `df -i` + `docker system df -v` + 各容器 `LogPath` 体积
+10. JVM `VM.flags`、`GC.heap_info`、`jstat -gcutil` 时序、线程数
+11. MySQL `Threads_running`、buffer pool 命中率、`SHOW ENGINE INNODB STATUS`、慢查询日志、binlog 总量
+12. 应用侧超时日志的**精确时间戳**与被调用的依赖名
+13. cgroup 版本、物理机/虚机、是否有内存 ballooning 或宿主超卖
+14. 历史趋势数据（若有 `sar`：`sar -r`、`sar -B`、`sar -q`、`sar -d`；无则说明只能靠当前快照 + 后续采集）
+
+---
+
+# 六、可直接执行的排查清单
+
+```bash
+# ============ 阶段 0：取证（只读，不做任何变更） ============
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+date; uname -a; nproc; lscpu | grep -E '^(CPU\(s\)|Model name|NUMA)' | tee 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ | tee -a 00-meta.txt
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio | tee -a 00-meta.txt
+cat /proc/meminfo > 00-meminfo.txt
+
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup' > 01-oom.txt
+journalctl -k --since '-6 hours' --no-pager | grep -iE 'oom|killed' >> 01-oom.txt
+
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}' > 02-containers.txt
+docker inspect -f '{{.Name}} OOMK={{.State.OOMKilled}} Exit={{.State.ExitCode}} Restart={{.RestartCount}} Start={{.State.StartedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} Adj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}}' $(docker ps -aq) > 02-inspect.txt
+docker events --since 6h > 02-events.txt
+
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c >> 03-psi.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+docker stats --no-stream > 03-stats.txt
+
+# ============ 阶段 1：内存元凶 ============
+CID=$(docker inspect -f '{{.Id}}' app)
+for f in memory.current memory.max memory.swap.current memory.peak memory.stat; do
+  echo "--- $f"; cat /sys/fs/cgroup/system.slice/docker-$CID.scope/$f 2>/dev/null
+done > 04-app-cgroup.txt
+# cgroup v1 改用：/sys/fs/cgroup/memory/docker/$CID/{memory.usage_in_bytes,memory.limit_in_bytes,memory.max_usage_in_bytes,memory.failcnt,memory.stat}
+
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && echo "$s $(basename $(dirname $f)) $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20 > 05-swaptop.txt
+
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo; grep -E "VmRSS|VmSwap|Threads" /proc/1/status; ls /proc/1/task|wc -l' > 06-jvm.txt
+docker exec app jcmd 1 VM.flags >> 06-jvm.txt
+docker exec app jcmd 1 GC.heap_info >> 06-jvm.txt
+docker exec app jstat -gcutil 1 1000 20 >> 06-jvm.txt
+
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running','Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg');" > 07-mysql.txt
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size'; SHOW FULL PROCESSLIST; SHOW ENGINE INNODB STATUS\G; SHOW BINARY LOGS;" >> 07-mysql.txt
+
+# ============ 阶段 2：磁盘与 IO ============
+df -h; df -i > 08-disk.txt
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+docker system df -v >> 08-disk.txt
+journalctl --disk-usage >> 08-disk.txt
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | while read n p; do echo "$n $(du -h "$p" 2>/dev/null|cut -f1)"; done >> 08-disk.txt
+lsof -nP +L1 2>/dev/null | head -40 >> 08-disk.txt
+
+iostat -x 1 10 > 09-io.txt
+pidstat -d 1 5 >> 09-io.txt
+
+# ============ 阶段 3：时间线对齐 ============
+dmesg -T | grep -i 'killed process' | tail -5 > 10-timeline.txt
+grep -riE 'timeout|timed out' /var/log/app/ 2>/dev/null | tail -50 >> 10-timeline.txt
+docker logs --timestamps --tail 500 app 2>&1 | tail -100 >> 10-timeline.txt
+
+echo "取证完成，目录：/var/tmp/diag"
+```
+
+**判读顺序（拿到数据后按此决策）：**
+
+1. 看 `/proc/pressure/*` → 确定瓶颈是 memory / io / cpu 中的哪一个。
+2. 看 `01-oom.txt` 有无 `Memory cgroup` 字样 + `02-inspect.txt` 的 `OOMK=true` → 区分 cgroup OOM 还是全局 OOM。
+3. 看 `04-app-cgroup.txt` 的 `memory.failcnt` 与 `memory.stat` 的 anon/file → 判断是限额太小还是应用真吃这么多。
+4. 看 `06-jvm.txt` 的 `MaxHeapSize` 与 `jstat` 老年代/FGC → 判断是 JVM 未感知容器限额，还是泄漏，还是 GC 停顿型超时。
+5. 看 `03-vmstat.txt` 的 `si/so` 与 `03-psi.txt` 的 R/D 计数 → 判断 load 高是 CPU 饱和还是换页/IO 阻塞。
+6. 看 `08-disk.txt` 归因 → 确定 96% 的来源，再决定回收对象。
+7. 看 `10-timeline.txt` → 确认超时与 OOM 是否同刻；不同刻则内存是并发症状，需回到应用层继续查。
+[strata] reading the prompt: 32,436 of 32,440 tokens, 1 s so far
+[strata] thinking: 16 of budget 73968 (max 98624) tokens, 34.0 tok/s, 2 s
+[strata] thinking: 106 of budget 73968 (max 98624) tokens, 71.5 tok/s, 3 s
+[strata] thinking: 251 of budget 73968 (max 98624) tokens, 100.8 tok/s, 4 s
+[strata] thinking: 370 of budget 73968 (max 98624) tokens, 105.7 tok/s, 5 s
+[strata] thinking: 490 of budget 73968 (max 98624) tokens, 108.8 tok/s, 6 s
+[strata] thinking: 625 of budget 73968 (max 98624) tokens, 113.2 tok/s, 7 s
+[strata] thinking: 763 of budget 73968 (max 98624) tokens, 116.9 tok/s, 8 s
+[strata] thinking: 877 of budget 73968 (max 98624) tokens, 116.5 tok/s, 9 s
+[strata] thinking: 1004 of budget 73968 (max 98624) tokens, 117.5 tok/s, 10 s
+[strata] thinking: 1144 of budget 73968 (max 98624) tokens, 119.8 tok/s, 11 s
+[strata] thinking: 1279 of budget 73968 (max 98624) tokens, 121.2 tok/s, 12 s
+[strata] thinking: 1411 of budget 73968 (max 98624) tokens, 122.1 tok/s, 13 s
+[strata] thinking: 1512 of budget 73968 (max 98624) tokens, 120.3 tok/s, 14 s
+[strata] thinking: 1629 of budget 73968 (max 98624) tokens, 120.0 tok/s, 15 s
+[strata] thinking: 1742 of budget 73968 (max 98624) tokens, 119.3 tok/s, 16 s
+[strata] thinking: 1860 of budget 73968 (max 98624) tokens, 119.2 tok/s, 17 s
+[strata] thinking: 1977 of budget 73968 (max 98624) tokens, 118.9 tok/s, 18 s
+[strata] thinking: 2104 of budget 73968 (max 98624) tokens, 119.3 tok/s, 19 s
+[strata] thinking: 2222 of budget 73968 (max 98624) tokens, 119.2 tok/s, 20 s
+[strata] thinking: 2342 of budget 73968 (max 98624) tokens, 119.2 tok/s, 21 s
+[strata] thinking: 2444 of budget 73968 (max 98624) tokens, 118.4 tok/s, 22 s
+[strata] thinking: 2540 of budget 73968 (max 98624) tokens, 117.3 tok/s, 23 s
+[strata] thinking: 2662 of budget 73968 (max 98624) tokens, 117.5 tok/s, 24 s
+[strata] thinking: 2771 of budget 73968 (max 98624) tokens, 117.1 tok/s, 25 s
+[strata] thinking: 2894 of budget 73968 (max 98624) tokens, 117.3 tok/s, 26 s
+[strata] thinking: 2978 of budget 73968 (max 98624) tokens, 116.0 tok/s, 27 s
+[strata] thinking: 3084 of budget 73968 (max 98624) tokens, 115.6 tok/s, 28 s
+[strata] thinking: 3182 of budget 73968 (max 98624) tokens, 114.9 tok/s, 29 s
+[strata] thinking: 3312 of budget 73968 (max 98624) tokens, 115.4 tok/s, 30 s
+[strata] thinking: 3431 of budget 73968 (max 98624) tokens, 115.5 tok/s, 31 s
+[strata] thinking: 3541 of budget 73968 (max 98624) tokens, 115.3 tok/s, 32 s
+[strata] thinking: 3663 of budget 73968 (max 98624) tokens, 115.5 tok/s, 33 s
+[strata] thinking: 3769 of budget 73968 (max 98624) tokens, 115.2 tok/s, 34 s
+[strata] thinking: 3852 of budget 73968 (max 98624) tokens, 114.1 tok/s, 36 s
+[strata] thinking: 3940 of budget 73968 (max 98624) tokens, 113.4 tok/s, 37 s
+[strata] thinking: 4058 of budget 73968 (max 98624) tokens, 113.5 tok/s, 38 s
+[strata] thinking: 4151 of budget 73968 (max 98624) tokens, 112.9 tok/s, 39 s
+[strata] thinking: 4233 of budget 73968 (max 98624) tokens, 112.0 tok/s, 40 s
+[strata] thinking: 4324 of budget 73968 (max 98624) tokens, 111.4 tok/s, 41 s
+[strata] thinking: 4404 of budget 73968 (max 98624) tokens, 110.6 tok/s, 42 s
+[strata] thinking: 4484 of budget 73968 (max 98624) tokens, 109.8 tok/s, 43 s
+[strata] thinking: 4572 of budget 73968 (max 98624) tokens, 109.3 tok/s, 44 s
+[strata] thinking: 4655 of budget 73968 (max 98624) tokens, 108.6 tok/s, 45 s
+[strata] thinking: 4741 of budget 73968 (max 98624) tokens, 108.0 tok/s, 46 s
+[strata] thinking: 4863 of budget 73968 (max 98624) tokens, 108.3 tok/s, 47 s
+[strata] thinking: 4980 of budget 73968 (max 98624) tokens, 108.5 tok/s, 48 s
+[strata] thinking: 5094 of budget 73968 (max 98624) tokens, 108.5 tok/s, 49 s
+[strata] thinking: 5192 of budget 73968 (max 98624) tokens, 108.3 tok/s, 50 s
+[strata] thinking: 5291 of budget 73968 (max 98624) tokens, 108.0 tok/s, 51 s
+[strata] thinking: 5396 of budget 73968 (max 98624) tokens, 107.9 tok/s, 52 s
+[strata] thinking: 5475 of budget 73968 (max 98624) tokens, 107.4 tok/s, 53 s
+[strata] thinking: 5595 of budget 73968 (max 98624) tokens, 107.6 tok/s, 54 s
+[strata] thinking: 5720 of budget 73968 (max 98624) tokens, 107.9 tok/s, 55 s
+[strata] thinking: 5844 of budget 73968 (max 98624) tokens, 108.2 tok/s, 56 s
+[strata] thinking: 5970 of budget 73968 (max 98624) tokens, 108.5 tok/s, 57 s
+[strata] thinking: 6067 of budget 73968 (max 98624) tokens, 108.3 tok/s, 58 s
+[strata] answering: 6173 of max 98624 tokens, 108.2 tok/s, 59 s
+[strata] answering: 6256 of max 98624 tokens, 107.7 tok/s, 60 s
+[strata] answering: 6385 of max 98624 tokens, 108.1 tok/s, 61 s
+[strata] answering: 6532 of max 98624 tokens, 108.7 tok/s, 62 s
+[strata] answering: 6669 of max 98624 tokens, 109.1 tok/s, 63 s
+[strata] answering: 6811 of max 98624 tokens, 109.6 tok/s, 64 s
+[strata] answering: 6958 of max 98624 tokens, 110.2 tok/s, 65 s
+[strata] answering: 7107 of max 98624 tokens, 110.8 tok/s, 66 s
+[strata] answering: 7238 of max 98624 tokens, 111.1 tok/s, 67 s
+[strata] answering: 7352 of max 98624 tokens, 111.1 tok/s, 68 s
+[strata] answering: 7491 of max 98624 tokens, 111.5 tok/s, 69 s
+[strata] answering: 7622 of max 98624 tokens, 111.8 tok/s, 70 s
+[strata] answering: 7694 of max 98624 tokens, 111.2 tok/s, 71 s
+[strata] answering: 7784 of max 98624 tokens, 110.8 tok/s, 72 s
+[strata] answering: 7900 of max 98624 tokens, 110.9 tok/s, 73 s
+[strata] answering: 8001 of max 98624 tokens, 110.7 tok/s, 74 s
+[strata] answering: 8116 of max 98624 tokens, 110.7 tok/s, 75 s
+[strata] answering: 8224 of max 98624 tokens, 110.7 tok/s, 76 s
+[strata] answering: 8314 of max 98624 tokens, 110.4 tok/s, 77 s
+[strata] answering: 8414 of max 98624 tokens, 110.2 tok/s, 78 s
+[strata] answering: 8536 of max 98624 tokens, 110.4 tok/s, 79 s
+[strata] answering: 8647 of max 98624 tokens, 110.4 tok/s, 80 s
+[strata] answering: 8731 of max 98624 tokens, 110.0 tok/s, 81 s
+[strata] answering: 8858 of max 98624 tokens, 110.2 tok/s, 82 s
+[strata] answering: 8971 of max 98624 tokens, 110.3 tok/s, 83 s
+[strata] answering: 9076 of max 98624 tokens, 110.2 tok/s, 84 s
+[strata] answering: 9173 of max 98624 tokens, 110.0 tok/s, 85 s
+[strata] answering: 9310 of max 98624 tokens, 110.3 tok/s, 86 s
+[strata] answering: 9410 of max 98624 tokens, 110.1 tok/s, 87 s
+[strata] answering: 9526 of max 98624 tokens, 110.2 tok/s, 88 s
+[strata] answering: 9613 of max 98624 tokens, 109.9 tok/s, 89 s
+[strata] answering: 9715 of max 98624 tokens, 109.8 tok/s, 90 s
+[strata] answering: 9818 of max 98624 tokens, 109.7 tok/s, 91 s
+[strata] answering: 9916 of max 98624 tokens, 109.6 tok/s, 92 s
+[strata] answering: 10021 of max 98624 tokens, 109.5 tok/s, 93 s
+[strata] answering: 10133 of max 98624 tokens, 109.5 tok/s, 94 s
+[strata] answering: 10247 of max 98624 tokens, 109.5 tok/s, 95 s
+[strata] answering: 10356 of max 98624 tokens, 109.5 tok/s, 96 s
+[strata] answering: 10465 of max 98624 tokens, 109.5 tok/s, 97 s
+[strata] answering: 10566 of max 98624 tokens, 109.4 tok/s, 98 s
+[strata] answering: 10661 of max 98624 tokens, 109.2 tok/s, 99 s
+[strata] answering: 10781 of max 98624 tokens, 109.3 tok/s, 100 s
+[strata] answering: 10892 of max 98624 tokens, 109.3 tok/s, 101 s
+[strata] answering: 11025 of max 98624 tokens, 109.6 tok/s, 102 s
+[strata] answering: 11133 of max 98624 tokens, 109.5 tok/s, 103 s
+[strata] answering: 11274 of max 98624 tokens, 109.8 tok/s, 104 s
+[strata] answering: 11394 of max 98624 tokens, 109.9 tok/s, 105 s
+[strata] answering: 11502 of max 98624 tokens, 109.9 tok/s, 106 s
+[strata] answering: 11621 of max 98624 tokens, 110.0 tok/s, 107 s
+[strata] answering: 11722 of max 98624 tokens, 109.9 tok/s, 108 s
+[strata] answering: 11841 of max 98624 tokens, 109.9 tok/s, 109 s
+[strata] answering: 11994 of max 98624 tokens, 110.3 tok/s, 110 s
+[strata] answering: 12113 of max 98624 tokens, 110.4 tok/s, 111 s
+[strata] answering: 12202 of max 98624 tokens, 110.2 tok/s, 112 s
+[strata] answering: 12338 of max 98624 tokens, 110.4 tok/s, 113 s
+[strata] answering: 12468 of max 98624 tokens, 110.6 tok/s, 114 s
+[strata] answering: 12602 of max 98624 tokens, 110.8 tok/s, 116 s
+[strata] answering: 12723 of max 98624 tokens, 110.9 tok/s, 117 s
+[strata] answering: 12850 of max 98624 tokens, 111.0 tok/s, 118 s
+[strata] answering: 12990 of max 98624 tokens, 111.2 tok/s, 119 s
+[strata] answering: 13141 of max 98624 tokens, 111.6 tok/s, 120 s
+[strata] answering: 13303 of max 98624 tokens, 112.0 tok/s, 121 s
+[strata] answering: 13424 of max 98624 tokens, 112.0 tok/s, 122 s
+[strata] answering: 13539 of max 98624 tokens, 112.0 tok/s, 123 s
+[strata] answering: 13692 of max 98624 tokens, 112.4 tok/s, 124 s
+[strata] done: 13716 tokens in 124 s (112.2 tok/s) (stop, cancel=False), expert cache 91.1% hit (+0.4% of the routed experts over PCIe) [request c27355f87e92, 2026-12-27 19:27:22]
+# 一、故障定性：已确定 / 高度可疑 / 完全未知
+
+## 1.1 已由输出直接证实的事实
+
+| 编号 | 事实 | 依据 |
+|---|---|---|
+| **F1** | 发生过至少一次 OOM kill，牺牲进程名为 `java`，宿主 PID 18231 | `dmesg \| tail` |
+| **F2** | 主机物理内存 31Gi，`used` 29Gi，`free` 仅 512Mi，`buff/cache` 仅 2.1Gi | `free -h` |
+| **F3** | Swap 4Gi 已用 3.8Gi（**95%**），接近耗尽 | `free -h` |
+| **F4** | 根分区（LVM `rl-root`）100G 已用 96G，**剩余 4G / 96%** | `df -h` |
+| **F5** | 采样瞬间两个容器**均未撞自身限额**：app 12.5/16Gi（78%）、mysql 8.2/12Gi（68%） | `docker stats` |
+| **F6** | 容器用量合计 20.7GiB，宿主 `used` 29Gi → **约 8.3GiB 在容器之外**，归属未知 | 计算 |
+| **F7** | **限额之和 28GiB 对 31GiB 物理内存**，留给内核 + 宿主进程 + page cache 的仅约 3Gi；实测 buff/cache 只有 2.1Gi、swap 已吃 3.8Gi | 计算 + F2/F3 |
+| **F8** | load 呈上升趋势：1m 8.72 > 5m 7.91 > 15m 6.83，压力在恶化而非稳态 | `uptime` |
+| **F9** | app 容器 CPU 185%（≈1.85 核），mysql 35% | `docker stats` |
+
+> 注：F2 中 `used` 已不含 buff/cache（现代 procps-ng 语义），29 + 0.5 + 2.1 ≈ 31.6，与 31Gi 总量吻合（四舍五入）。**但该输出缺少 `available` 列**，而 `MemAvailable` 才是判断"还能 allocations 多少"的正确指标——这是一个数据缺口，不是"可用内存只剩 512Mi"。
+
+## 1.2 高度可疑、但现有证据不足以定论
+
+| 编号 | 假设 | 为什么不能当事实 | 需要什么证据 |
+|---|---|---|---|
+| **H1** | 这台机器**结构性内存超卖**（限额之和 > 物理内存） | F7 是算术事实，但"导致 OOM"还需要知道实际峰值 | 各容器 `memory.peak` / `memory.max_usage_in_bytes` 时序 |
+| **H2** | OOM 杀的是 `app` 容器里的 java | PID 18231 是宿主 PID，未与容器映射；也可能是宿主任外进程或第三个容器 | `docker events` 的 `die` 事件、`docker top`、`/proc/<pid>/cgroup` |
+| **H3** | 这次 OOM 是**全局 OOM**而非 cgroup OOM | `dmesg \| tail` 只截了一行。cgroup OOM 的完整行带 `Memory cgroup out of memory` 前缀，被截掉了就区分不了 | 完整 `dmesg -T` OOM 段落 |
+| **H4** | 超时由 OOM → 容器重启 → 冷启动造成 | 需要时间戳对齐；且若重启策略为 `no`，容器会一直 dead，与"业务仍在、偶发超时"矛盾 | `RestartPolicy`、`RestartCount`、`StartedAt` vs 超时时间点 |
+| **H5** | load 8.72 意味着 CPU 饱和 | **load 统计 R + D 两类任务**；换页与磁盘 IO 会让进程进入 D 状态并抬高 load，不必然是 CPU 满 | `nproc`、`vmstat` 的 R 列与 `b` 列、`/proc/pressure/cpu` |
+| **H6** | app 内存泄漏 | 单点采样无法区分"稳态就大"与"持续增长" | `memory.peak` + 定期采样曲线 |
+| **H7** | JVM 未感知容器限额（按主机 31Gi 推算堆） | 未看过 `VM.flags` | `jcmd 1 VM.flags` |
+| **H8** | 磁盘 96% 与超时相关 | 未做 IO 归因，也未确认写路径是否受影响 | `iostat -x`、`du -x` 分层、应用错误日志 |
+| **H9** | Swap 3.8Gi 代表当前正在 thrashing | 也可能是很久以前换出的冷页，当前 `si/so` 为 0 | `vmstat 1 30` 的 `si`/`so`、`/proc/pressure/memory` |
+
+## 1.3 完全未知（必须采集）
+
+- **CPU 核数**（无 `nproc`，load 与 185% 都无法定性）
+- **`MemAvailable` / `Committed_AS` / `CommitLimit` / `Slab`**（`free` 输出被截断）
+- **容器的 `MemorySwap`、`OomScoreAdj`、`PidsLimit`、`RestartPolicy`**
+- **cgroup 版本**（决定后续读哪个路径）
+- **磁盘 96% 的构成**（镜像层 / 容器可写层 / json-file 日志 / mysql 数据与 binlog / 应用日志 / 已删除但被占用的句柄）
+- **inode 使用率**（`df -h` 只看块，inode 满同样报 ENOSPC）
+- **应用层超时特征**：哪个接口、依赖谁、p99、是否成簇
+- **历史趋势**（是否装过 sysstat，有无 `sar` 数据）
+- **物理机还是虚机、宿主是否超卖/balloon**
+
+---
+
+# 二、指标关系模型
+
+```
+                    ┌──────────────────────────────────────────┐
+                    │  结构性超卖：限额和 28Gi vs 物理 31Gi (F7) │
+                    └───────────────────┬──────────────────────┘
+                                        ▼
+        内存吃紧(F2) ──► 内核回收 ──► page cache 被榨干(仅 2.1Gi)
+                                        │
+                                        ▼
+                          匿名页被换出 ──► Swap 95% 满(F3)
+                                        │
+                                        ▼
+                            分配失败 ──► OOM killer(F1)
+                                        │
+                          杀掉 java ──► 容器重启(若策略允许)
+                                        │
+                        JIT/连接池/缓存冷启动 ──► CPU↑ 延迟↑ ──► 超时
+                                        
+   磁盘 96%(F4) ──┬─► 写延迟/写失败（mysql 提交、docker 日志、临时文件）──► 请求堆积
+                  └─► 镜像/日志/binlog 持续写入 ──► IO↑ ──► await↑
+
+   换页 + IO 阻塞 ──► 进程进入 D（不可中断睡眠）──► load average 被抬高(F8)
+   请求堆积 ──► 线程/连接/缓冲区增多 ──► 内存进一步上涨 ──┐
+                    ▲                                      │
+                    └──────────── 正反馈环 ────────────────┘
+```
+
+**三个最容易被误判的点：**
+
+1. **load ≠ CPU 饱和度。** load average 计入 R（可运行）与 D（不可中断睡眠）。在"换页 + 磁盘近满"的场景下 D 状态会显著抬高 load。必须做 R/D 分解才能定性，否则会把 IO 问题误诊为 CPU 问题。
+
+2. **OOM 受害者 ≠ 元凶。** OOM killer 按 `oom_score`（主要看 RSS，可被 `oom_score_adj` 修正）选牺牲品。被杀的 `java` 很可能只是"当时最大的那个"，而不一定是"涨得最快的那个"。
+
+3. **`docker stats` 是瞬时值。** 它无法回答"有没有撞过限额"。判断限额是否被触碰，要看 cgroup 的 `memory.failcnt`（撞限次数）和 `memory.peak` / `memory.max_usage_in_bytes`（历史峰值）。
+
+---
+
+# 三、按优先级排列的排查步骤
+
+## P0 —— 先取证，不做任何变更（约 5 分钟）
+
+任何 `restart` / `prune` / 调参都会销毁现场。**先把证据落盘。**
+
+```bash
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+# ---- 系统基线 ----
+date | tee 00-meta.txt
+uname -a | tee -a 00-meta.txt
+nproc | tee -a 00-meta.txt
+lscpu | grep -E '^(CPU\(s\)|Core|Socket|Model name|NUMA)' | tee -a 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ | tee -a 00-meta.txt      # cgroup2fs=v2 / tmpfs=v1
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio | tee -a 00-meta.txt
+cat /proc/meminfo > 00-meminfo.txt
+swapon --show > 00-swap.txt
+```
+
+**观察点：**
+- `nproc` → load 8.72 相对核数是饱和还是空闲（**这是当前最缺的一个数字**）。
+- `stat -fc %T` → 决定后面读 cgroup v1 还是 v2 路径，读错路径会得到空文件。
+- `/proc/meminfo` 的 **`MemAvailable`**（真实可用）、`Committed_AS` vs `CommitLimit`（是否触发 overcommit 限制）、`Slab`/`SReclaimable`（内核对象占用，解释 F6 的 8.3Gi 去向）、`Shmem`（tmpfs 占用，算在 cache 里但不可回收）。
+- `vm.swappiness` → 后续判断"换页是否过激"的基线。
+
+```bash
+# ---- 完整 OOM 上下文（不要只看 tail 一行）----
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup|oom_reaper' > 01-oom.txt
+journalctl -k --since '-24 hours' --no-pager | grep -iE 'oom|killed process' >> 01-oom.txt
+grep -iE 'oom|killed process' /var/log/messages* 2>/dev/null >> 01-oom.txt
+```
+
+**观察点（这一段是全场信息量最高的）：**
+- 完整行是否带 **`Memory cgroup out of memory`** 前缀 → 有则是 **cgroup OOM**（容器限额问题），无则是**全局 OOM**（主机内存问题）。二者处置完全不同。
+- 前一行 `Out of memory: Kill process 18231 (java) score NNN or sacrifice child` 里的 **score** → 判断它是否只是"最大的那个"。
+- 该块的 **时间戳** → 与超时时间对齐用。
+- `total-vm` / `anon-rss` / `file-rss` / `shmem-rss` → 判断内存构成。
+- **出现次数**：`dmesg | tail` 只有最后 10 行，可能已发生多次 OOM。
+
+```bash
+# ---- 容器状态与重启历史 ----
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}\t{{.ID}}' > 02-containers.txt
+
+docker inspect -f '{{.Name}} OOMKilled={{.State.OOMKilled}} Exit={{.State.ExitCode}} RestartCount={{.RestartCount}} StartedAt={{.State.StartedAt}} FinishedAt={{.State.FinishedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} Pids={{.HostConfig.PidsLimit}} OomScoreAdj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}} LogCfg={{json .HostConfig.LogConfig}}' $(docker ps -aq) > 02-inspect.txt
+
+docker events --since 24h --until now > 02-events.txt
+```
+
+**观察点：**
+- `OOMKilled=true` + `Exit=137` + `RestartCount>0` + `StartedAt` 紧跟 OOM 时间戳 → **确认"OOM→重启→冷启动超时"链路成立**。
+- `Policy`：若为 `no`，容器现在应是 Exited；若业务仍在服务，说明被杀的不是它，或已被人工拉起。
+- `MemSwap`：若为 `-1`（不限），单容器可无限吃 swap；若等于 `Mem`，则禁用 swap。这决定 F3 的 3.8Gi 是谁贡献的。
+- `OomScoreAdj`：谁被优先牺牲。
+- `docker events` 里的 `die` 事件带 `exitCode=137` 与 `oomKilled=true`，且能给出**容器名 ↔ 时刻**的映射，用于解决 H2。
+
+```bash
+# ---- 压力分解与瞬时快照 ----
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c > 03-rundcount.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,vsz,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+docker stats --no-stream > 03-stats.txt
+docker info 2>/dev/null | grep -iE 'Docker Root Dir|Cgroup Version|Storage Driver|Logging Driver' >> 03-stats.txt
+```
+
+**观察点（PSI 是本次最有力的定性工具）：**
+- `/proc/pressure/memory` 的 `some avg10` 高 → **内存是瓶颈**；`/proc/pressure/io` 高 → **IO 是瓶颈**；`/proc/pressure/cpu` 高 → **CPU 是瓶颈**。三者互斥性较强，可直接定性，避免在 load 上猜。
+- `03-rundcount.txt`：**R 多 = CPU 饱和；D 多 = IO/换页阻塞**。这是验证 H5 的直接证据。
+- `vmstat` 的 **`si`/`so` 持续非零 → 正在 thrashing**；若接近 0 而 swap 已用 3.8Gi → swap 里是冷页，当前瓶颈不在换页（验证 H9）。
+- `vmstat` 的 `b` 列（阻塞进程数）与 `wa` 列高 → D 状态撑起了 load。
+- `03-ps.txt` → 找出 F6 中那 8.3GiB 的去向（宿主进程 / 第三个容器 / slab）。
+- `Docker Root Dir` → 确认 `/var/lib/docker` 是否与根分区同盘（若同盘，镜像层 + 容器日志 + 卷 都在和 mysql 数据、应用日志抢那 4G）。
+
+## P1 —— 定位内存元凶（10–20 分钟）
+
+```bash
+# ---- 以 cgroup 为准，不信 docker stats ----
+CID=$(docker inspect -f '{{.Id}}' app)
+
+# cgroup v2 路径
+for f in memory.current memory.max memory.high memory.swap.current memory.peak memory.stat; do
+  echo "--- $f"; cat /sys/fs/cgroup/system.slice/docker-$CID.scope/$f 2>/dev/null
+done > 04-app-cgroup.txt
+
+# cgroup v1 路径（按 stat -fc %T 的结果二选一）
+# for f in memory.usage_in_bytes memory.limit_in_bytes memory.max_usage_in_bytes \
+#          memory.failcnt memory.memsw.usage_in_bytes memory.stat; do
+#   echo "--- $f"; cat /sys/fs/cgroup/memory/docker/$CID/$f 2>/dev/null
+# done
+```
+
+**观察点：**
+- `memory.stat` 中 **`anon`（v1 为 `rss`）vs `file`（page cache）** → 拆出真实匿名内存，解决 U5。`docker stats` 的 MEM USAGE 在不同 cgroup 版本/Docker 版本下对 page cache 的处理不一致，**不能直接当匿名内存用**。
+- **`memory.failcnt`**：非零且持续增长 → 该容器**确实撞过限额**，即使此刻 stats 显示没撞。这是判断 cgroup OOM 的硬证据。
+- **`memory.peak`（新内核 v2）/ `memory.max_usage_in_bytes`（v1）** → 历史峰值，对比当前值判断是"稳态大"还是"持续增长"（验证 H6）。
+- `memory.swap.current` → 该容器被换出多少，解释 F3。
+
+对 `mysql` 容器重复同样操作。
+
+```bash
+# ---- 全机 swap 分布：谁被换出去了 ----
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && \
+    echo "$s kB  $(basename $(dirname $f))  $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20 > 05-swaptop.txt
+```
+
+**观察点：** swap 集中在哪个进程。集中在某个常驻进程且数值大 → 长期换出的冷页；集中在 app 且数值大 → 刚发生过换页。
+
+```bash
+# ---- JVM 侧（先确认 app 就是那个 java）----
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo' > 06-jvm.txt
+docker exec app sh -c 'grep -E "VmRSS|VmSwap|Threads" /proc/1/status' >> 06-jvm.txt
+docker exec app sh -c 'ls /proc/1/task | wc -l' >> 06-jvm.txt
+docker exec app jcmd 1 VM.flags >> 06-jvm.txt          # JDK 10+；纯 JRE 镜像无 jcmd
+docker exec app jcmd 1 GC.heap_info >> 06-jvm.txt
+docker exec app jstat -gcutil 1 1000 20 >> 06-jvm.txt
+```
+
+**观察点：**
+- `VM.flags` 里有没有 `MaxHeapSize` / `MaxRAMPercentage` → 验证 H7。**若 JVM 按主机 31Gi 推算堆，就是全局 OOM 的直接成因。**
+- `GC.heap_info` 的 used/committed vs `MaxHeapSize` → 区分"堆配置太小"与"堆被用满"。
+- `jstat -gcutil`：**`O`（老年代）持续接近 100、`FGC` 快速增长、单次 `FGCT` 很大 → GC 停顿型超时**。这一条本身就能独立解释请求超时，与 OOM 无关。
+- `Threads`：每线程默认约 1MB 栈，几千线程会吃掉数 GB 堆外内存，这部分不计入 `-Xmx`，是"堆没满但容器 OOM"的常见解释。
+
+> ⚠️ **谨慎项**：`jmap -histo:live` 会触发一次 Full GC 并 STW，生产时段执行等于人为制造一次超时。要采类直方图用不带 `:live` 的 `jmap -histo`（不停顿，但含垃圾对象）。`jmap -dump` 体积≈堆大小——**当前根分区只剩 4G，12.5GiB 的堆根本写不下**，必须先确认落盘路径有空间。
+
+```bash
+# ---- MySQL 侧 ----
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN \
+('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running',\
+'Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg','Aborted_connects');"
+
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size';"
+mysql -e "SHOW FULL PROCESSLIST;"
+mysql -e "SHOW ENGINE INNODB STATUS\G" > 07-innodb.txt
+mysql -e "SHOW VARIABLES LIKE 'slow_query_log%'; SHOW VARIABLES LIKE 'long_query_time';"
+mysql -e "SHOW BINARY LOGS;"
+mysql -e "SHOW VARIABLES LIKE 'binlog_expire_logs_seconds';"   # 5.7 用 expire_logs_days
+```
+
+**观察点：**
+- `Threads_running` 持续高 → DB 就是超时源头。
+- `Innodb_buffer_pool_reads / read_requests` 比值高 → 缓存命中率低；结合 buff/cache 仅 2.1Gi，说明**数据文件在反复读盘**，与 IO 压力互相印证。
+- `SHOW ENGINE INNODB STATUS` 的 `History list length`（长事务）、`SEMAPHORES`、`LATEST DETECTED DEADLOCK`。
+- binlog 总量与过期策略 → 磁盘 96% 的候选来源。
+
+## P2 —— 磁盘与 IO（约 10 分钟）
+
+```bash
+# ---- 磁盘：块 + inode + 分层归因 ----
+df -h > 08-disk.txt
+df -i >> 08-disk.txt
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+docker system df -v >> 08-disk.txt
+journalctl --disk-usage >> 08-disk.txt
+vgs; pvs >> 08-disk.txt          # LVM 是否有余量可扩展
+```
+
+**观察点：** `df -i` 是否 inode 先满；`du -x` 的 `-x` 保证不跨文件系统；`docker system df -v` 拆出 images / containers（可写层）/ local volumes / build cache 各占多少；`vgs` 决定能否 `lvextend` 扩容。
+
+```bash
+# ---- 容器日志体积（只看，不删）----
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | \
+  while read n p; do echo "$n $(du -h "$p" 2>/dev/null | cut -f1)"; done >> 08-disk.txt
+docker inspect -f '{{.Name}} {{json .HostConfig.LogConfig}}' $(docker ps -aq) >> 08-disk.txt
+```
+
+**观察点：** 单个 json-file 是否已达数百 MB～数 GB；`LogConfig` 里有没有 `max-size`/`max-file`——**没配就是无界增长**，这是磁盘被吃满最常见的原因。
+
+```bash
+# ---- 已删除但仍被占用的文件 ----
+lsof -nP +L1 2>/dev/null | head -40 >> 08-disk.txt
+```
+
+**观察点：** 有没有进程持有已删除的大文件句柄。这类空间 `du` 看不到、`rm` 也释放不了，只能让持有者重开句柄（如 `kill -HUP` 或轮转）才能回收。
+
+```bash
+# ---- IO 压力归因（需 sysstat）----
+iostat -x 1 10 > 09-io.txt
+pidstat -d 1 5 >> 09-io.txt
+cat /proc/pressure/io >> 09-io.txt
+```
+
+**观察点：** `await`、`aqu-sz`（NVMe 上 `%util` 容易饱和，优先看 await 和 aqu-sz）；`pidstat -d` 找出读写大户是 mysql、dockerd 还是 app。
+
+## P3 —— 应用层时间线对齐（决定因果）
+
+```bash
+dmesg -T | grep -i 'killed process' | tail -5 > 10-timeline.txt
+grep -riE 'timeout|timed out|deadline|SocketTimeout' /var/log/app/ 2>/dev/null | tail -50 >> 10-timeline.txt
+docker logs --timestamps --tail 500 app 2>&1 | tail -100 >> 10-timeline.txt
+```
+
+**观察点：** 超时是否**成簇**出现在 OOM/容器重启前后几分钟。若超时时间与 OOM 无关，说明内存只是**并发症状**，真因在别处（下游依赖、GC 停顿、锁竞争、磁盘写延迟）。
+
+---
+
+# 四、临时止损 vs 长期根因修复
+
+## 4.1 临时止损（可逆；不删日志、不重启全部容器、不关 swap、不乱调内核参数）
+
+| 动作 | 命令 | 前提与理由 |
+|---|---|---|
+| **加 swap 缓冲垫**（扩容，不是关闭） | `fallocate -l 4G /swapfile2 && chmod 600 /swapfile2 && mkswap /swapfile2 && swapon /swapfile2` | swap 已 95%，加一块可延缓 OOM 触发。这是缓冲，不是修复；确认 `/` 有空间（当前仅剩 4G，建议先扩 LV 或放到别的盘） |
+| **限制单容器换出量** | `docker update --memory-swap 14g app`（在现有 16g 限额下压缩其 swap 额度） | 防止单容器无限换出拖垮全机 IO。仅作用于该容器，可回滚 |
+| **只重启异常的那一个容器** | `docker restart app` | 不是"重启所有"。仅当 `RestartCount` 异常或进程明显劣化时执行，且**必须在 P0 取证完成之后** |
+| **给容器日志补轮转** | compose 或 `daemon.json` 设 `log-opts: {max-size: "100m", max-file: "3"}`，然后**只重建受影响的容器** | 阻断无界增长源头，而非事后 `rm` |
+| **规范化磁盘回收** | `docker builder prune -f`（只清可再生的构建缓存）；`journalctl --vacuum-size=2G`（清归档 journal，非业务日志）；`docker image prune -f` **仅在 `docker system df -v` 确认无在用镜像后** | 只清可再生内容，不动业务数据；执行前必须先完成 P2 归因 |
+| **给 JVM 加证据采集** | 启动参数追加 `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps` | ⚠️ 堆转储≈堆大小，**当前 `/` 只剩 4G 放不下 12.5GiB 的堆**，必须先确认 `/data` 有空间或挂新盘 |
+| **LVM 扩容** | `lvextend -r -L +20G /dev/mapper/rl-root`（先 `vgs` 确认 VG 有余量） | 96% 且写路径受影响时，扩容比删数据安全 |
+
+## 4.2 长期根因修复
+
+1. **限额重新配平（最可能的结构性问题）。** 当前 16+12=28GiB 限额 vs 31GiB 物理，余量仅 3Gi，实测 buff/cache 只有 2.1Gi、swap 已吃 3.8Gi。原则：**所有容器限额之和 + 宿主开销 + 目标 page cache ≤ 物理内存**。按实测峰值 + 30% 余量重设，不要拍脑袋。
+2. **JVM 容器感知。** 显式设 `-XX:MaxRAMPercentage=60~70`（或固定 `-Xmx`），并保证 `-Xmx + Metaspace + 线程栈 + 直接内存 + 代码缓存 < 容器限额`。
+3. **定位并修复内存增长源。** 用 `memory.peak` 的时间序列判断是"稳态大"还是"持续增长"；**持续增长**才做堆转储分析。没拿到增长曲线前，不要先下"泄漏"结论。
+4. **磁盘治理。** 容器日志轮转、`binlog_expire_logs_seconds` 设上限、镜像/构建缓存定期 GC、根分区扩到能承载峰值 + 30% 余量、80% 触发告警。
+5. **`vm.swappiness` 只在测量后调整。** 仅当 `/proc/pressure/memory` 显示换页频繁、且确认是应用页被过早换出时才动；否则保持默认。这属于"有数据支撑的调整"，不是随手调。
+6. **监控补齐。** 采集 `memory.failcnt`、`memory.peak`、PSI 三项、`df` 使用率、OOM 事件、容器 `RestartCount`。当前这些全靠事后 `dmesg` 发现，说明可观测性缺失。
+7. **容量决策。** 若实测稳态需求确实超过 31GiB，则加内存或把 mysql 迁出单机——限额调参只能重排，不能创造容量。
+
+---
+
+# 五、还需要收集的数据
+
+1. `nproc` / `lscpu` —— 判定 load 与 185% CPU 的性质
+2. **完整** `dmesg -T` OOM 段落（时间戳、`Memory cgroup` 前缀、`score`、`constraint=`、`oom_score_adj=`）
+3. PID 18231 的归属容器；各容器 `RestartCount` / `OOMKilled` / `StartedAt` / `RestartPolicy`
+4. `/proc/meminfo` 全文（重点 `MemAvailable`、`Committed_AS`、`CommitLimit`、`Slab`、`SReclaimable`、`Shmem`）
+5. 每容器 `memory.stat`（anon vs file）、`memory.failcnt`、`memory.peak`、`memory.swap.current`
+6. `/proc/pressure/{cpu,memory,io}` 采样
+7. `vmstat 1 30` + `iostat -x 1 10` + `pidstat -d 1 5` 采样
+8. `ps -eo state` 计数（R/D 分解）
+9. `du -x` 分层结果 + `df -i` + `docker system df -v` + 各容器 `LogPath` 体积 + `lsof +L1`
+10. JVM `VM.flags`、`GC.heap_info`、`jstat -gcutil` 时序、线程数
+11. MySQL `Threads_running`、buffer pool 命中率、`SHOW ENGINE INNODB STATUS`、慢查询日志、binlog 总量
+12. 应用侧超时日志的**精确时间戳**与被调用的依赖名
+13. cgroup 版本、物理机/虚机、宿主是否 ballooning 或超卖
+14. 历史趋势（若装过 sysstat：`sar -r`、`sar -B`、`sar -q`、`sar -d`、`sar -W`；无则说明只能靠当前快照 + 后续采集）
+
+---
+
+# 六、可直接执行的排查清单
+
+```bash
+# ============ 阶段 0：取证（纯只读，不做任何变更） ============
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+date; uname -a; nproc | tee 00-meta.txt
+lscpu | grep -E '^(CPU\(s\)|Model name|NUMA)' | tee -a 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ | tee -a 00-meta.txt
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio | tee -a 00-meta.txt
+cat /proc/meminfo > 00-meminfo.txt
+swapon --show > 00-swap.txt
+
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup|oom_reaper' > 01-oom.txt
+journalctl -k --since '-24 hours' --no-pager | grep -iE 'oom|killed process' >> 01-oom.txt
+
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}' > 02-containers.txt
+docker inspect -f '{{.Name}} OOMK={{.State.OOMKilled}} Exit={{.State.ExitCode}} Restart={{.RestartCount}} Start={{.State.StartedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} Adj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}} Log={{json .HostConfig.LogConfig}}' $(docker ps -aq) > 02-inspect.txt
+docker events --since 24h > 02-events.txt
+
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c > 03-rundcount.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,vsz,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+docker stats --no-stream > 03-stats.txt
+docker info | grep -iE 'Docker Root Dir|Cgroup Version|Storage Driver|Logging Driver' >> 03-stats.txt
+
+# ============ 阶段 1：内存元凶 ============
+CID=$(docker inspect -f '{{.Id}}' app)
+for f in memory.current memory.max memory.high memory.swap.current memory.peak memory.stat; do
+  echo "--- $f"; cat /sys/fs/cgroup/system.slice/docker-$CID.scope/$f 2>/dev/null
+done > 04-app-cgroup.txt
+# cgroup v1 环境改用：
+# /sys/fs/cgroup/memory/docker/$CID/{memory.usage_in_bytes,memory.limit_in_bytes,memory.max_usage_in_bytes,memory.failcnt,memory.stat}
+
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && echo "$s kB $(basename $(dirname $f)) $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20 > 05-swaptop.txt
+
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo; grep -E "VmRSS|VmSwap|Threads" /proc/1/status; ls /proc/1/task|wc -l' > 06-jvm.txt
+docker exec app jcmd 1 VM.flags >> 06-jvm.txt
+docker exec app jcmd 1 GC.heap_info >> 06-jvm.txt
+docker exec app jstat -gcutil 1 1000 20 >> 06-jvm.txt
+
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running','Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg');" > 07-mysql.txt
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size'; SHOW FULL PROCESSLIST; SHOW ENGINE INNODB STATUS\G; SHOW BINARY LOGS;" >> 07-mysql.txt
+
+# ============ 阶段 2：磁盘与 IO ============
+{ df -h; df -i; } > 08-disk.txt
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+docker system df -v >> 08-disk.txt
+journalctl --disk-usage >> 08-disk.txt
+vgs; pvs >> 08-disk.txt
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | while read n p; do echo "$n $(du -h "$p" 2>/dev/null|cut -f1)"; done >> 08-disk.txt
+lsof -nP +L1 2>/dev/null | head -40 >> 08-disk.txt
+
+iostat -x 1 10 > 09-io.txt
+pidstat -d 1 5 >> 09-io.txt
+
+# ============ 阶段 3：时间线对齐 ============
+dmesg -T | grep -i 'killed process' | tail -5 > 10-timeline.txt
+grep -riE 'timeout|timed out' /var/log/app/ 2>/dev/null | tail -50 >> 10-timeline.txt
+docker logs --timestamps --tail 500 app 2>&1 | tail -100 >> 10-timeline.txt
+
+echo "取证完成，目录：/var/tmp/diag"
+```
+
+---
+
+# 七、判读决策树
+
+拿到数据后**严格按此顺序**判读，不要跳步：
+
+1. **看 `/proc/pressure/*`** → 确定瓶颈是 memory / io / cpu 中的哪一个。这一步决定后面所有分支。
+2. **看 `01-oom.txt` 有无 `Memory cgroup` 前缀 + `02-inspect.txt` 的 `OOMK=true`** → 区分 **cgroup OOM**（限额问题）还是 **全局 OOM**（主机内存问题）。
+3. **看 `04-app-cgroup.txt` 的 `memory.failcnt` 与 `memory.stat` 的 anon/file** → 判断是"限额太小"还是"应用真吃这么多"。`failcnt` 为 0 说明它没撞过限额。
+4. **看 `06-jvm.txt` 的 `MaxHeapSize` 与 `jstat` 老年代/FGC** → 三分支：
+   - JVM 未感知容器限额 → 配置问题，改 `MaxRAMPercentage`
+   - 老年代持续 100% 且 FGC 频繁 → 泄漏或堆过小，采转储分析
+   - FGC 很少但 `FGCT` 单次极大 → **GC 停顿型超时**，与 OOM 无关，独立成因
+5. **看 `03-vmstat.txt` 的 `si/so` 与 `03-rundcount.txt` 的 R/D 计数** → 判断 load 8.72 是 CPU 饱和（R 多）还是换页/IO 阻塞（D 多、`si/so` 非零）。
+6. **看 `08-disk.txt` 归因** → 确定 96% 的来源，再决定回收对象与是否 `lvextend`。同时看 `df -i` 排除 inode 满。
+7. **看 `10-timeline.txt`** → 确认超时与 OOM 是否同刻。**不同刻则内存只是并发症状**，必须回到应用层（下游依赖、锁、磁盘写延迟）继续查，不要停在"OOM 导致超时"这个结论上。
+
+**最后一条纪律：** 在 P0 取证完成前，不执行任何 `restart` / `prune` / `rm` / `sysctl -w` / `docker update`。现场只有一次。
+Spec changed: 6 -> 5
+Backup: E:\AI\Applications\Strata\install\strata-qwen4-35b-a3b-custom-unbound-q4-k-m.20261227-192905.bak
+PS E:\AI\Applications\Strata\terminal\0.1.96> strata serve --profile "E:\AI\Applications\Strata\install\strata-qwen4-35b-a3b-custom-unbound-q4-k-m.json"
+[strata] Qwen4-35B-A3B: The engine keeps 7 GiB of RAM free for the system and your programs (STRATA_RAM_KEEP_GIB in this model's environment changes it, 0 turns it off)
+[strata] Qwen4-35B-A3B: this NVIDIA card runs the wide-window kernels for parallel chats by default (STRATA_KQP_PARALLEL=1 STRATA_KQP_CUDA=1; the exact mode); set STRATA_KQP_PARALLEL=0 in the run config's env (or the environment) to turn it off
+loading the model (the first start takes a minute or two) ...
+[strata] drafting: DFlash2 alone (--draft dflash2, --draft-conf 0.35)
+[strata] starting the engine: reading the model's weights ...
+[strata] loading the experts into RAM (about 26 GB) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] filling the GPU's expert cache (3707 experts, 7.66 GiB of VRAM) ...
+[strata] almost ready ...
+[strata] thinking level: high (effort "high" in the config; a request, or the Chat settings shared with other apps, can set its own)
+ready: http://127.0.0.1:8095/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       open http://127.0.0.1:8095/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 4,096 of 40,282 tokens, 4 s so far
+[strata] reading the prompt: 24,576 of 40,282 tokens, 7 s so far
+[strata] reading the prompt: 40,281 of 40,282 tokens, 9 s so far
+[strata] thinking: 21 of budget 68087 (max 90782) tokens, 22.9 tok/s, 10 s
+[strata] thinking: 105 of budget 68087 (max 90782) tokens, 54.5 tok/s, 11 s
+[strata] thinking: 203 of budget 68087 (max 90782) tokens, 69.1 tok/s, 12 s
+[strata] thinking: 329 of budget 68087 (max 90782) tokens, 83.4 tok/s, 13 s
+[strata] thinking: 442 of budget 68087 (max 90782) tokens, 88.7 tok/s, 14 s
+[strata] thinking: 567 of budget 68087 (max 90782) tokens, 94.7 tok/s, 15 s
+[strata] thinking: 661 of budget 68087 (max 90782) tokens, 94.4 tok/s, 16 s
+[strata] thinking: 773 of budget 68087 (max 90782) tokens, 96.5 tok/s, 17 s
+[strata] thinking: 907 of budget 68087 (max 90782) tokens, 100.7 tok/s, 18 s
+[strata] thinking: 1040 of budget 68087 (max 90782) tokens, 103.9 tok/s, 19 s
+[strata] thinking: 1175 of budget 68087 (max 90782) tokens, 106.5 tok/s, 20 s
+[strata] thinking: 1287 of budget 68087 (max 90782) tokens, 107.0 tok/s, 21 s
+[strata] thinking: 1401 of budget 68087 (max 90782) tokens, 107.4 tok/s, 22 s
+[strata] thinking: 1526 of budget 68087 (max 90782) tokens, 108.6 tok/s, 23 s
+[strata] thinking: 1637 of budget 68087 (max 90782) tokens, 108.6 tok/s, 24 s
+[strata] thinking: 1763 of budget 68087 (max 90782) tokens, 109.7 tok/s, 25 s
+[strata] thinking: 1886 of budget 68087 (max 90782) tokens, 110.3 tok/s, 26 s
+[strata] thinking: 2056 of budget 68087 (max 90782) tokens, 113.6 tok/s, 27 s
+[strata] thinking: 2170 of budget 68087 (max 90782) tokens, 113.6 tok/s, 28 s
+[strata] thinking: 2273 of budget 68087 (max 90782) tokens, 113.0 tok/s, 29 s
+[strata] thinking: 2398 of budget 68087 (max 90782) tokens, 113.5 tok/s, 30 s
+[strata] thinking: 2508 of budget 68087 (max 90782) tokens, 113.3 tok/s, 31 s
+[strata] thinking: 2600 of budget 68087 (max 90782) tokens, 112.4 tok/s, 32 s
+[strata] thinking: 2694 of budget 68087 (max 90782) tokens, 111.6 tok/s, 33 s
+[strata] thinking: 2796 of budget 68087 (max 90782) tokens, 111.2 tok/s, 34 s
+[strata] thinking: 2926 of budget 68087 (max 90782) tokens, 111.9 tok/s, 35 s
+[strata] thinking: 3036 of budget 68087 (max 90782) tokens, 111.8 tok/s, 36 s
+[strata] thinking: 3134 of budget 68087 (max 90782) tokens, 111.3 tok/s, 37 s
+[strata] thinking: 3247 of budget 68087 (max 90782) tokens, 111.2 tok/s, 38 s
+[strata] thinking: 3340 of budget 68087 (max 90782) tokens, 110.6 tok/s, 39 s
+[strata] thinking: 3434 of budget 68087 (max 90782) tokens, 109.9 tok/s, 40 s
+[strata] thinking: 3541 of budget 68087 (max 90782) tokens, 109.8 tok/s, 41 s
+[strata] answering: 3613 of max 90782 tokens, 108.6 tok/s, 42 s
+[strata] answering: 3719 of max 90782 tokens, 108.5 tok/s, 43 s
+[strata] answering: 3866 of max 90782 tokens, 109.5 tok/s, 44 s
+[strata] answering: 3995 of max 90782 tokens, 110.0 tok/s, 45 s
+[strata] answering: 4117 of max 90782 tokens, 110.2 tok/s, 46 s
+[strata] answering: 4230 of max 90782 tokens, 110.2 tok/s, 47 s
+[strata] answering: 4343 of max 90782 tokens, 110.3 tok/s, 48 s
+[strata] answering: 4488 of max 90782 tokens, 111.1 tok/s, 49 s
+[strata] answering: 4622 of max 90782 tokens, 111.6 tok/s, 50 s
+[strata] answering: 4761 of max 90782 tokens, 112.2 tok/s, 51 s
+[strata] answering: 4893 of max 90782 tokens, 112.7 tok/s, 52 s
+[strata] answering: 5013 of max 90782 tokens, 112.8 tok/s, 53 s
+[strata] answering: 5090 of max 90782 tokens, 112.0 tok/s, 54 s
+[strata] answering: 5209 of max 90782 tokens, 112.1 tok/s, 55 s
+[strata] answering: 5356 of max 90782 tokens, 112.8 tok/s, 56 s
+[strata] answering: 5460 of max 90782 tokens, 112.6 tok/s, 57 s
+[strata] answering: 5583 of max 90782 tokens, 112.8 tok/s, 58 s
+[strata] answering: 5677 of max 90782 tokens, 112.4 tok/s, 59 s
+[strata] answering: 5783 of max 90782 tokens, 112.2 tok/s, 60 s
+[strata] answering: 5883 of max 90782 tokens, 112.0 tok/s, 61 s
+[strata] answering: 6003 of max 90782 tokens, 112.1 tok/s, 62 s
+[strata] answering: 6106 of max 90782 tokens, 111.9 tok/s, 63 s
+[strata] answering: 6219 of max 90782 tokens, 111.9 tok/s, 64 s
+[strata] answering: 6320 of max 90782 tokens, 111.6 tok/s, 65 s
+[strata] answering: 6441 of max 90782 tokens, 111.7 tok/s, 66 s
+[strata] answering: 6532 of max 90782 tokens, 111.3 tok/s, 67 s
+[strata] answering: 6631 of max 90782 tokens, 111.1 tok/s, 68 s
+[strata] answering: 6728 of max 90782 tokens, 110.8 tok/s, 69 s
+[strata] answering: 6841 of max 90782 tokens, 110.8 tok/s, 71 s
+[strata] answering: 6944 of max 90782 tokens, 110.6 tok/s, 72 s
+[strata] answering: 7091 of max 90782 tokens, 111.2 tok/s, 73 s
+[strata] answering: 7194 of max 90782 tokens, 111.0 tok/s, 74 s
+[strata] answering: 7302 of max 90782 tokens, 110.9 tok/s, 75 s
+[strata] answering: 7408 of max 90782 tokens, 110.8 tok/s, 76 s
+[strata] answering: 7550 of max 90782 tokens, 111.3 tok/s, 77 s
+[strata] answering: 7648 of max 90782 tokens, 111.0 tok/s, 78 s
+[strata] answering: 7761 of max 90782 tokens, 111.1 tok/s, 79 s
+[strata] answering: 7861 of max 90782 tokens, 110.9 tok/s, 80 s
+[strata] answering: 7965 of max 90782 tokens, 110.8 tok/s, 81 s
+[strata] answering: 8090 of max 90782 tokens, 111.0 tok/s, 82 s
+[strata] answering: 8221 of max 90782 tokens, 111.2 tok/s, 83 s
+[strata] answering: 8311 of max 90782 tokens, 110.9 tok/s, 84 s
+[strata] answering: 8415 of max 90782 tokens, 110.8 tok/s, 85 s
+[strata] answering: 8523 of max 90782 tokens, 110.7 tok/s, 86 s
+[strata] answering: 8618 of max 90782 tokens, 110.5 tok/s, 87 s
+[strata] answering: 8741 of max 90782 tokens, 110.6 tok/s, 88 s
+[strata] answering: 8867 of max 90782 tokens, 110.8 tok/s, 89 s
+[strata] answering: 8987 of max 90782 tokens, 110.9 tok/s, 90 s
+[strata] answering: 9114 of max 90782 tokens, 111.0 tok/s, 91 s
+[strata] answering: 9229 of max 90782 tokens, 111.0 tok/s, 92 s
+[strata] answering: 9342 of max 90782 tokens, 111.0 tok/s, 93 s
+[strata] answering: 9461 of max 90782 tokens, 111.1 tok/s, 94 s
+[strata] answering: 9586 of max 90782 tokens, 111.2 tok/s, 95 s
+[strata] answering: 9728 of max 90782 tokens, 111.6 tok/s, 96 s
+[strata] answering: 9874 of max 90782 tokens, 111.9 tok/s, 97 s
+[strata] answering: 10003 of max 90782 tokens, 112.1 tok/s, 98 s
+[strata] answering: 10139 of max 90782 tokens, 112.4 tok/s, 99 s
+[strata] answering: 10312 of max 90782 tokens, 113.0 tok/s, 100 s
+[strata] answering: 10457 of max 90782 tokens, 113.3 tok/s, 101 s
+[strata] answering: 10593 of max 90782 tokens, 113.5 tok/s, 102 s
+[strata] answering: 10779 of max 90782 tokens, 114.3 tok/s, 103 s
+[strata] answering: 10906 of max 90782 tokens, 114.4 tok/s, 104 s
+[strata] answering: 11017 of max 90782 tokens, 114.4 tok/s, 105 s
+[strata] answering: 11160 of max 90782 tokens, 114.6 tok/s, 106 s
+[strata] answering: 11270 of max 90782 tokens, 114.6 tok/s, 107 s
+[strata] answering: 11407 of max 90782 tokens, 114.8 tok/s, 108 s
+[strata] answering: 11535 of max 90782 tokens, 114.8 tok/s, 109 s
+[strata] answering: 11651 of max 90782 tokens, 114.8 tok/s, 110 s
+[strata] answering: 11788 of max 90782 tokens, 115.0 tok/s, 111 s
+[strata] answering: 11932 of max 90782 tokens, 115.3 tok/s, 112 s
+[strata] answering: 12087 of max 90782 tokens, 115.7 tok/s, 113 s
+[strata] answering: 12243 of max 90782 tokens, 116.0 tok/s, 114 s
+[strata] answering: 12345 of max 90782 tokens, 115.9 tok/s, 115 s
+[strata] answering: 12470 of max 90782 tokens, 115.9 tok/s, 116 s
+[strata] answering: 12602 of max 90782 tokens, 116.1 tok/s, 117 s
+[strata] answering: 12737 of max 90782 tokens, 116.3 tok/s, 118 s
+[strata] done: 12801 tokens in 119 s (116.1 tok/s) (stop, cancel=False), expert cache 89.6% hit (+0.3% of the routed experts over PCIe) [request dfdf13032146, 2026-12-27 19:32:19]
+
+# 一、故障定性：已确定 / 高度可疑 / 完全未知
+
+## 1.1 已由输出直接证实的事实
+
+| 编号 | 事实 | 依据 |
+|---|---|---|
+| **F1** | 发生过至少一次 OOM kill，牺牲进程名为 `java`，宿主 PID 18231 | `dmesg \| tail` |
+| **F2** | 主机物理内存 31Gi，`used` 29Gi，`free` 仅 512Mi，`buff/cache` 仅 2.1Gi | `free -h` |
+| **F3** | Swap 4Gi 已用 3.8Gi（**95%**），接近耗尽 | `free -h` |
+| **F4** | 根分区（LVM `rl-root`）100G 已用 96G，**剩余 4G / 96%** | `df -h` |
+| **F5** | 采样瞬间两个容器**均未撞自身限额**：app 12.5/16Gi（78%）、mysql 8.2/12Gi（68%） | `docker stats` |
+| **F6** | 容器用量合计 20.7GiB，宿主 `used` 29Gi → **约 8.3GiB 在容器之外**，归属未知 | 计算 |
+| **F7** | **限额之和 28GiB 对 31GiB 物理内存**，留给内核 + 宿主进程 + page cache 的仅约 3Gi；实测 buff/cache 只有 2.1Gi、swap 已吃 3.8Gi | 计算 + F2/F3 |
+| **F8** | load 呈上升趋势：1m 8.72 > 5m 7.91 > 15m 6.83，压力在恶化而非稳态 | `uptime` |
+| **F9** | app 容器 CPU 185%（≈1.85 核），mysql 35% | `docker stats` |
+
+> 注：F2 中 `used` 已不含 buff/cache（现代 procps-ng 语义），29 + 0.5 + 2.1 ≈ 31.6，与 31Gi 总量吻合（四舍五入）。**但该输出缺少 `available` 列**，而 `MemAvailable` 才是判断"还能分配多少"的正确指标——这是数据缺口，不能读成"可用内存只剩 512Mi"。
+
+## 1.2 高度可疑、但现有证据不足以定论
+
+| 编号 | 假设 | 为什么不能当事实 | 需要什么证据 |
+|---|---|---|---|
+| **H1** | 这台机器**结构性内存超卖**（限额之和 > 物理内存） | F7 是算术事实，但"导致 OOM"还需要知道实际峰值 | 各容器 `memory.peak` / `memory.max_usage_in_bytes` 时序 |
+| **H2** | OOM 杀的是 `app` 容器里的 java | PID 18231 是宿主 PID，未与容器映射；也可能是宿主任外进程或第三个容器 | `docker events` 的 `die` 事件、`docker top`、`/proc/<pid>/cgroup` |
+| **H3** | 这次 OOM 是**全局 OOM** 而非 cgroup OOM | `dmesg \| tail` 只截了一行。cgroup OOM 的完整行带 `Memory cgroup out of memory` 前缀，被截掉就区分不了 | 完整 `dmesg -T` OOM 段落 |
+| **H4** | 超时由 OOM → 容器重启 → 冷启动造成 | 需要时间戳对齐；且若重启策略为 `no`，容器会一直 dead，与"业务仍在、偶发超时"矛盾 | `RestartPolicy`、`RestartCount`、`StartedAt` vs 超时时间点 |
+| **H5** | load 8.72 意味着 CPU 饱和 | **load 统计 R + D 两类任务**；换页与磁盘 IO 会让进程进入 D 状态并抬高 load，不必然是 CPU 满 | `nproc`、`vmstat` 的 R 列与 `b` 列、`/proc/pressure/cpu` |
+| **H6** | app 内存泄漏 | 单点采样无法区分"稳态就大"与"持续增长" | `memory.peak` + 定期采样曲线 |
+| **H7** | JVM 未感知容器限额（按主机 31Gi 推算堆） | 未看过 `VM.flags` | `jcmd 1 VM.flags` |
+| **H8** | 磁盘 96% 与超时相关 | 未做 IO 归因，也未确认写路径是否受影响 | `iostat -x`、`du -x` 分层、应用错误日志 |
+| **H9** | Swap 3.8Gi 代表当前正在 thrashing | 也可能是很久以前换出的冷页，当前 `si/so` 为 0 | `vmstat 1 30` 的 `si`/`so`、`/proc/pressure/memory` |
+
+## 1.3 完全未知（必须采集）
+
+- **CPU 核数**（无 `nproc`，load 与 185% 都无法定性）
+- **`MemAvailable` / `Committed_AS` / `CommitLimit` / `Slab`**（`free` 输出被截断）
+- **容器的 `MemorySwap`、`OomScoreAdj`、`PidsLimit`、`RestartPolicy`**
+- **cgroup 版本**（决定后续读哪个路径）
+- **磁盘 96% 的构成**（镜像层 / 容器可写层 / json-file 日志 / mysql 数据与 binlog / 应用日志 / 已删除但被占用的句柄）
+- **inode 使用率**（`df -h` 只看块，inode 满同样报 ENOSPC）
+- **应用层超时特征**：哪个接口、依赖谁、p99、是否成簇
+- **历史趋势**（是否装过 sysstat，有无 `sar` 数据）
+- **物理机还是虚机、宿主是否超卖/balloon**
+
+---
+
+# 二、指标关系模型
+
+```
+                    ┌──────────────────────────────────────────┐
+                    │  结构性超卖：限额和 28Gi vs 物理 31Gi (F7) │
+                    └───────────────────┬──────────────────────┘
+                                        ▼
+        内存吃紧(F2) ──► 内核回收 ──► page cache 被榨干(仅 2.1Gi)
+                                        │
+                                        ▼
+                          匿名页被换出 ──► Swap 95% 满(F3)
+                                        │
+                                        ▼
+                            分配失败 ──► OOM killer(F1)
+                                        │
+                          杀掉 java ──► 容器重启(若策略允许)
+                                        │
+                        JIT/连接池/缓存冷启动 ──► CPU↑ 延迟↑ ──► 超时
+
+   磁盘 96%(F4) ──┬─► 写延迟/写失败（mysql 提交、docker 日志、临时文件）──► 请求堆积
+                  └─► 镜像/日志/binlog 持续写入 ──► IO↑ ──► await↑
+
+   换页 + IO 阻塞 ──► 进程进入 D（不可中断睡眠）──► load average 被抬高(F8)
+   请求堆积 ──► 线程/连接/缓冲区增多 ──► 内存进一步上涨 ──┐
+                    ▲                                      │
+                    └──────────── 正反馈环 ────────────────┘
+```
+
+**三个最容易被误判的点：**
+
+1. **load ≠ CPU 饱和度。** load average 计入 R（可运行）与 D（不可中断睡眠）。在"换页 + 磁盘近满"的场景下 D 状态会显著抬高 load。必须做 R/D 分解才能定性，否则会把 IO 问题误诊为 CPU 问题。
+
+2. **OOM 受害者 ≠ 元凶。** OOM killer 按 `oom_score`（主要看 RSS，可被 `oom_score_adj` 修正）选牺牲品。被杀的 `java` 很可能只是"当时最大的那个"，而不一定是"涨得最快的那个"。
+
+3. **`docker stats` 是瞬时值。** 它无法回答"有没有撞过限额"。判断限额是否被触碰，要看 cgroup 的 `memory.failcnt`（撞限次数）和 `memory.peak` / `memory.max_usage_in_bytes`（历史峰值）。
+
+---
+
+# 三、按优先级排列的排查步骤
+
+## P0 —— 先取证，不做任何变更（约 5 分钟）
+
+任何 `restart` / `prune` / 调参都会销毁现场。**先把证据落盘。**
+
+```bash
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+# ---- 系统基线 ----
+date | tee 00-meta.txt
+uname -a | tee -a 00-meta.txt
+nproc | tee -a 00-meta.txt
+lscpu | grep -E '^(CPU\(s\)|Core|Socket|Model name|NUMA)' | tee -a 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ | tee -a 00-meta.txt      # cgroup2fs=v2 / tmpfs=v1
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio | tee -a 00-meta.txt
+cat /proc/meminfo > 00-meminfo.txt
+swapon --show > 00-swap.txt
+```
+
+**观察点：**
+- `nproc` → load 8.72 相对核数是饱和还是空闲（**当前最缺的一个数字**）。
+- `stat -fc %T` → 决定后面读 cgroup v1 还是 v2 路径，读错路径会得到空文件。
+- `/proc/meminfo` 的 **`MemAvailable`**（真实可用）、`Committed_AS` vs `CommitLimit`（是否触发 overcommit 限制）、`Slab`/`SReclaimable`（内核对象占用，解释 F6 的 8.3Gi 去向）、`Shmem`（tmpfs 占用，算在 cache 里但不可回收）。
+- `vm.swappiness` → 后续判断"换页是否过激"的基线。
+
+```bash
+# ---- 完整 OOM 上下文（不要只看 tail 一行）----
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup|oom_reaper' > 01-oom.txt
+journalctl -k --since '-24 hours' --no-pager | grep -iE 'oom|killed process' >> 01-oom.txt
+grep -iE 'oom|killed process' /var/log/messages* 2>/dev/null >> 01-oom.txt
+```
+
+**观察点（全场信息量最高的一段）：**
+- 完整行是否带 **`Memory cgroup out of memory`** 前缀 → 有则是 **cgroup OOM**（容器限额问题），无则是**全局 OOM**（主机内存问题）。二者处置完全不同。
+- 前一行 `Out of memory: Kill process 18231 (java) score NNN or sacrifice child` 里的 **score** → 判断它是否只是"最大的那个"。
+- 该块的**时间戳** → 与超时时间对齐用。
+- `total-vm` / `anon-rss` / `file-rss` / `shmem-rss` → 判断内存构成。
+- **出现次数**：`dmesg | tail` 只有最后 10 行，可能已发生多次 OOM。
+
+```bash
+# ---- 容器状态与重启历史 ----
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}\t{{.ID}}' > 02-containers.txt
+
+docker inspect -f '{{.Name}} OOMKilled={{.State.OOMKilled}} Exit={{.State.ExitCode}} RestartCount={{.RestartCount}} StartedAt={{.State.StartedAt}} FinishedAt={{.State.FinishedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} Pids={{.HostConfig.PidsLimit}} OomScoreAdj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}} LogCfg={{json .HostConfig.LogConfig}}' $(docker ps -aq) > 02-inspect.txt
+
+docker events --since 24h --until now > 02-events.txt
+```
+
+**观察点：**
+- `OOMKilled=true` + `Exit=137` + `RestartCount>0` + `StartedAt` 紧跟 OOM 时间戳 → **确认"OOM→重启→冷启动超时"链路成立**。
+- `Policy`：若为 `no`，容器现在应是 Exited；若业务仍在服务，说明被杀的不是它，或已被人工拉起。
+- `MemSwap`：若为 `-1`（不限），单容器可无限吃 swap；若等于 `Mem`，则禁用 swap。这决定 F3 的 3.8Gi 是谁贡献的。
+- `OomScoreAdj`：谁被优先牺牲。
+- `docker events` 里的 `die` 事件带 `exitCode=137` 与 `oomKilled=true`，且能给出**容器名 ↔ 时刻**的映射，用于解决 H2。
+
+```bash
+# ---- 压力分解与瞬时快照 ----
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c > 03-rundcount.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,vsz,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+docker stats --no-stream > 03-stats.txt
+docker info 2>/dev/null | grep -iE 'Docker Root Dir|Cgroup Version|Storage Driver|Logging Driver' >> 03-stats.txt
+```
+
+**观察点（PSI 是本次最有力的定性工具）：**
+- `/proc/pressure/memory` 的 `some avg10` 高 → **内存是瓶颈**；`/proc/pressure/io` 高 → **IO 是瓶颈**；`/proc/pressure/cpu` 高 → **CPU 是瓶颈**。三者互斥性较强，可直接定性，避免在 load 上猜。
+- `03-rundcount.txt`：**R 多 = CPU 饱和；D 多 = IO/换页阻塞**。这是验证 H5 的直接证据。
+- `vmstat` 的 **`si`/`so` 持续非零 → 正在 thrashing**；若接近 0 而 swap 已用 3.8Gi → swap 里是冷页，当前瓶颈不在换页（验证 H9）。
+- `vmstat` 的 `b` 列（阻塞进程数）与 `wa` 列高 → D 状态撑起了 load。
+- `03-ps.txt` → 找出 F6 中那 8.3GiB 的去向（宿主进程 / 第三个容器 / slab）。
+- `Docker Root Dir` → 确认 `/var/lib/docker` 是否与根分区同盘（若同盘，镜像层 + 容器日志 + 卷 都在和 mysql 数据、应用日志抢那 4G）。
+
+## P1 —— 定位内存元凶（10–20 分钟）
+
+```bash
+# ---- 以 cgroup 为准，不信 docker stats ----
+CID=$(docker inspect -f '{{.Id}}' app)
+
+# cgroup v2 路径
+for f in memory.current memory.max memory.high memory.swap.current memory.peak memory.stat; do
+  echo "--- $f"; cat /sys/fs/cgroup/system.slice/docker-$CID.scope/$f 2>/dev/null
+done > 04-app-cgroup.txt
+
+# cgroup v1 路径（按 stat -fc %T 的结果二选一）
+# for f in memory.usage_in_bytes memory.limit_in_bytes memory.max_usage_in_bytes \
+#          memory.failcnt memory.memsw.usage_in_bytes memory.stat; do
+#   echo "--- $f"; cat /sys/fs/cgroup/memory/docker/$CID/$f 2>/dev/null
+# done
+```
+
+**观察点：**
+- `memory.stat` 中 **`anon`（v1 为 `rss`）vs `file`（page cache）** → 拆出真实匿名内存，解决 U5。`docker stats` 的 MEM USAGE 在不同 cgroup 版本/Docker 版本下对 page cache 的处理不一致，**不能直接当匿名内存用**。
+- **`memory.failcnt`**：非零且持续增长 → 该容器**确实撞过限额**，即使此刻 stats 显示没撞。这是判断 cgroup OOM 的硬证据。
+- **`memory.peak`（新内核 v2）/ `memory.max_usage_in_bytes`（v1）** → 历史峰值，对比当前值判断是"稳态大"还是"持续增长"（验证 H6）。
+- `memory.swap.current` → 该容器被换出多少，解释 F3。
+
+对 `mysql` 容器重复同样操作。
+
+```bash
+# ---- 全机 swap 分布：谁被换出去了 ----
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && \
+    echo "$s kB  $(basename $(dirname $f))  $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20 > 05-swaptop.txt
+```
+
+**观察点：** swap 集中在哪个进程。集中在某个常驻进程且数值大 → 长期换出的冷页；集中在 app 且数值大 → 刚发生过换页。
+
+```bash
+# ---- JVM 侧（先确认 app 就是那个 java）----
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo' > 06-jvm.txt
+docker exec app sh -c 'grep -E "VmRSS|VmSwap|Threads" /proc/1/status' >> 06-jvm.txt
+docker exec app sh -c 'ls /proc/1/task | wc -l' >> 06-jvm.txt
+docker exec app jcmd 1 VM.flags >> 06-jvm.txt          # JDK 10+；纯 JRE 镜像无 jcmd
+docker exec app jcmd 1 GC.heap_info >> 06-jvm.txt
+docker exec app jstat -gcutil 1 1000 20 >> 06-jvm.txt
+```
+
+**观察点：**
+- `VM.flags` 里有没有 `MaxHeapSize` / `MaxRAMPercentage` → 验证 H7。**若 JVM 按主机 31Gi 推算堆，就是全局 OOM 的直接成因。**
+- `GC.heap_info` 的 used/committed vs `MaxHeapSize` → 区分"堆配置太小"与"堆被用满"。
+- `jstat -gcutil`：**`O`（老年代）持续接近 100、`FGC` 快速增长、单次 `FGCT` 很大 → GC 停顿型超时**。这一条本身就能独立解释请求超时，与 OOM 无关。
+- `Threads`：每线程默认约 1MB 栈，几千线程会吃掉数 GB 堆外内存，这部分不计入 `-Xmx`，是"堆没满但容器 OOM"的常见解释。
+
+> ⚠️ **谨慎项**：`jmap -histo:live` 会触发一次 Full GC 并 STW，生产时段执行等于人为制造一次超时。要采类直方图用不带 `:live` 的 `jmap -histo`（不停顿，但含垃圾对象）。`jmap -dump` 体积≈堆大小——**当前根分区只剩 4G，12.5GiB 的堆根本写不下**，必须先确认落盘路径有空间。
+
+```bash
+# ---- MySQL 侧 ----
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN \
+('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running',\
+'Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg','Aborted_connects');"
+
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size';"
+mysql -e "SHOW FULL PROCESSLIST;"
+mysql -e "SHOW ENGINE INNODB STATUS\G" > 07-innodb.txt
+mysql -e "SHOW VARIABLES LIKE 'slow_query_log%'; SHOW VARIABLES LIKE 'long_query_time';"
+mysql -e "SHOW BINARY LOGS;"
+mysql -e "SHOW VARIABLES LIKE 'binlog_expire_logs_seconds';"   # 5.7 用 expire_logs_days
+```
+
+**观察点：**
+- `Threads_running` 持续高 → DB 就是超时源头。
+- `Innodb_buffer_pool_reads / read_requests` 比值高 → 缓存命中率低；结合 buff/cache 仅 2.1Gi，说明**数据文件在反复读盘**，与 IO 压力互相印证。
+- `SHOW ENGINE INNODB STATUS` 的 `History list length`（长事务）、`SEMAPHORES`、`LATEST DETECTED DEADLOCK`。
+- binlog 总量与过期策略 → 磁盘 96% 的候选来源。
+
+## P2 —— 磁盘与 IO（约 10 分钟）
+
+```bash
+# ---- 磁盘：块 + inode + 分层归因 ----
+df -h > 08-disk.txt
+df -i >> 08-disk.txt
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+docker system df -v >> 08-disk.txt
+journalctl --disk-usage >> 08-disk.txt
+vgs; pvs >> 08-disk.txt          # LVM 是否有余量可扩展
+```
+
+**观察点：** `df -i` 是否 inode 先满；`du -x` 的 `-x` 保证不跨文件系统；`docker system df -v` 拆出 images / containers（可写层）/ local volumes / build cache 各占多少；`vgs` 决定能否 `lvextend` 扩容。
+
+```bash
+# ---- 容器日志体积（只看，不删）----
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | \
+  while read n p; do echo "$n $(du -h "$p" 2>/dev/null | cut -f1)"; done >> 08-disk.txt
+docker inspect -f '{{.Name}} {{json .HostConfig.LogConfig}}' $(docker ps -aq) >> 08-disk.txt
+```
+
+**观察点：** 单个 json-file 是否已达数百 MB～数 GB；`LogConfig` 里有没有 `max-size`/`max-file`——**没配就是无界增长**，这是磁盘被吃满最常见的原因。
+
+```bash
+# ---- 已删除但仍被占用的文件 ----
+lsof -nP +L1 2>/dev/null | head -40 >> 08-disk.txt
+```
+
+**观察点：** 有没有进程持有已删除的大文件句柄。这类空间 `du` 看不到、`rm` 也释放不了，只能让持有者重开句柄（如轮转或 `kill -HUP`）才能回收。
+
+```bash
+# ---- IO 压力归因（需 sysstat）----
+iostat -x 1 10 > 09-io.txt
+pidstat -d 1 5 >> 09-io.txt
+cat /proc/pressure/io >> 09-io.txt
+```
+
+**观察点：** `await`、`aqu-sz`（NVMe 上 `%util` 容易饱和，优先看 await 和 aqu-sz）；`pidstat -d` 找出读写大户是 mysql、dockerd 还是 app。
+
+## P3 —— 应用层时间线对齐（决定因果）
+
+```bash
+dmesg -T | grep -i 'killed process' | tail -5 > 10-timeline.txt
+grep -riE 'timeout|timed out|deadline|SocketTimeout' /var/log/app/ 2>/dev/null | tail -50 >> 10-timeline.txt
+docker logs --timestamps --tail 500 app 2>&1 | tail -100 >> 10-timeline.txt
+```
+
+**观察点：** 超时是否**成簇**出现在 OOM/容器重启前后几分钟。若超时时间与 OOM 无关，说明内存只是**并发症状**，真因在别处（下游依赖、GC 停顿、锁竞争、磁盘写延迟）。
+
+---
+
+# 四、临时止损 vs 长期根因修复
+
+## 4.1 临时止损（可逆；不删日志、不重启全部容器、不关 swap、不乱调内核参数）
+
+| 动作 | 命令 | 前提与理由 |
+|---|---|---|
+| **加 swap 缓冲垫**（扩容，不是关闭） | `fallocate -l 4G /swapfile2 && chmod 600 /swapfile2 && mkswap /swapfile2 && swapon /swapfile2` | swap 已 95%，加一块可延缓 OOM 触发。这是缓冲，不是修复；确认 `/` 有空间（当前仅剩 4G，建议先扩 LV 或放到别的盘） |
+| **限制单容器换出量** | `docker update --memory-swap 14g app`（在现有 16g 限额下压缩其 swap 额度） | 防止单容器无限换出拖垮全机 IO。仅作用于该容器，可回滚 |
+| **只重启异常的那一个容器** | `docker restart app` | 不是"重启所有"。仅当 `RestartCount` 异常或进程明显劣化时执行，且**必须在 P0 取证完成之后** |
+| **给容器日志补轮转** | compose 或 `daemon.json` 设 `log-opts: {max-size: "100m", max-file: "3"}`，然后**只重建受影响的容器** | 阻断无界增长源头，而非事后 `rm` |
+| **规范化磁盘回收** | `docker builder prune -f`（只清可再生的构建缓存）；`journalctl --vacuum-size=2G`（清归档 journal，非业务日志）；`docker image prune -f` **仅在 `docker system df -v` 确认无在用镜像后** | 只清可再生内容，不动业务数据；执行前必须先完成 P2 归因 |
+| **给 JVM 加证据采集** | 启动参数追加 `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dumps` | ⚠️ 堆转储≈堆大小，**当前 `/` 只剩 4G 放不下 12.5GiB 的堆**，必须先确认 `/data` 有空间或挂新盘 |
+| **LVM 扩容** | `lvextend -r -L +20G /dev/mapper/rl-root`（先 `vgs` 确认 VG 有余量） | 96% 且写路径受影响时，扩容比删数据安全 |
+
+## 4.2 长期根因修复
+
+1. **限额重新配平（最可能的结构性问题）。** 当前 16+12=28GiB 限额 vs 31GiB 物理，余量仅 3Gi，实测 buff/cache 只有 2.1Gi、swap 已吃 3.8Gi。原则：**所有容器限额之和 + 宿主开销 + 目标 page cache ≤ 物理内存**。按实测峰值 + 30% 余量重设，不要拍脑袋。
+2. **JVM 容器感知。** 显式设 `-XX:MaxRAMPercentage=60~70`（或固定 `-Xmx`），并保证 `-Xmx + Metaspace + 线程栈 + 直接内存 + 代码缓存 < 容器限额`。
+3. **定位并修复内存增长源。** 用 `memory.peak` 的时间序列判断是"稳态大"还是"持续增长"；**持续增长**才做堆转储分析。没拿到增长曲线前，不要先下"泄漏"结论。
+4. **磁盘治理。** 容器日志轮转、`binlog_expire_logs_seconds` 设上限、镜像/构建缓存定期 GC、根分区扩到能承载峰值 + 30% 余量、80% 触发告警。
+5. **`vm.swappiness` 只在测量后调整。** 仅当 `/proc/pressure/memory` 显示换页频繁、且确认是应用页被过早换出时才动；否则保持默认。这属于"有数据支撑的调整"，不是随手调。
+6. **监控补齐。** 采集 `memory.failcnt`、`memory.peak`、PSI 三项、`df` 使用率、OOM 事件、容器 `RestartCount`。当前这些全靠事后 `dmesg` 发现，说明可观测性缺失。
+7. **容量决策。** 若实测稳态需求确实超过 31GiB，则加内存或把 mysql 迁出单机——限额调参只能重排，不能创造容量。
+
+---
+
+# 五、还需要收集的数据
+
+1. `nproc` / `lscpu` —— 判定 load 与 185% CPU 的性质
+2. **完整** `dmesg -T` OOM 段落（时间戳、`Memory cgroup` 前缀、`score`、`constraint=`、`oom_score_adj=`）
+3. PID 18231 的归属容器；各容器 `RestartCount` / `OOMKilled` / `StartedAt` / `RestartPolicy`
+4. `/proc/meminfo` 全文（重点 `MemAvailable`、`Committed_AS`、`CommitLimit`、`Slab`、`SReclaimable`、`Shmem`）
+5. 每容器 `memory.stat`（anon vs file）、`memory.failcnt`、`memory.peak`、`memory.swap.current`
+6. `/proc/pressure/{cpu,memory,io}` 采样
+7. `vmstat 1 30` + `iostat -x 1 10` + `pidstat -d 1 5` 采样
+8. `ps -eo state` 计数（R/D 分解）
+9. `du -x` 分层结果 + `df -i` + `docker system df -v` + 各容器 `LogPath` 体积 + `lsof +L1`
+10. JVM `VM.flags`、`GC.heap_info`、`jstat -gcutil` 时序、线程数
+11. MySQL `Threads_running`、buffer pool 命中率、`SHOW ENGINE INNODB STATUS`、慢查询日志、binlog 总量
+12. 应用侧超时日志的**精确时间戳**与被调用的依赖名
+13. cgroup 版本、物理机/虚机、宿主是否 ballooning 或超卖
+14. 历史趋势（若装过 sysstat：`sar -r`、`sar -B`、`sar -q`、`sar -d`、`sar -W`；无则说明只能靠当前快照 + 后续采集）
+
+---
+
+# 六、可直接执行的排查清单
+
+```bash
+# ============ 阶段 0：取证（纯只读，不做任何变更） ============
+mkdir -p /var/tmp/diag && cd /var/tmp/diag
+
+date; uname -a; nproc | tee 00-meta.txt
+lscpu | grep -E '^(CPU\(s\)|Model name|NUMA)' | tee -a 00-meta.txt
+stat -fc %T /sys/fs/cgroup/ | tee -a 00-meta.txt
+sysctl vm.swappiness vm.overcommit_memory vm.overcommit_ratio | tee -a 00-meta.txt
+cat /proc/meminfo > 00-meminfo.txt
+swapon --show > 00-swap.txt
+
+dmesg -T | grep -iE 'out of memory|oom-kill|killed process|memory cgroup|oom_reaper' > 01-oom.txt
+journalctl -k --since '-24 hours' --no-pager | grep -iE 'oom|killed process' >> 01-oom.txt
+
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.RunningFor}}' > 02-containers.txt
+docker inspect -f '{{.Name}} OOMK={{.State.OOMKilled}} Exit={{.State.ExitCode}} Restart={{.RestartCount}} Start={{.State.StartedAt}} Mem={{.HostConfig.Memory}} MemSwap={{.HostConfig.MemorySwap}} Adj={{.HostConfig.OomScoreAdj}} Policy={{.HostConfig.RestartPolicy.Name}} Log={{json .HostConfig.LogConfig}}' $(docker ps -aq) > 02-inspect.txt
+docker events --since 24h > 02-events.txt
+
+cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io > 03-psi.txt
+ps -eo state --no-headers | cut -c1 | sort | uniq -c > 03-rundcount.txt
+vmstat 1 30 > 03-vmstat.txt
+ps -eo state,pid,ppid,rss,vsz,pmem,pcpu,comm --sort=-rss > 03-ps.txt
+docker stats --no-stream > 03-stats.txt
+docker info | grep -iE 'Docker Root Dir|Cgroup Version|Storage Driver|Logging Driver' >> 03-stats.txt
+
+# ============ 阶段 1：内存元凶 ============
+CID=$(docker inspect -f '{{.Id}}' app)
+for f in memory.current memory.max memory.high memory.swap.current memory.peak memory.stat; do
+  echo "--- $f"; cat /sys/fs/cgroup/system.slice/docker-$CID.scope/$f 2>/dev/null
+done > 04-app-cgroup.txt
+# cgroup v1 环境改用：
+# /sys/fs/cgroup/memory/docker/$CID/{memory.usage_in_bytes,memory.limit_in_bytes,memory.max_usage_in_bytes,memory.failcnt,memory.stat}
+
+for f in /proc/[0-9]*/status; do
+  s=$(awk '/^Swap:/{print $2}' "$f" 2>/dev/null)
+  [ -n "$s" ] && [ "$s" -gt 0 ] && echo "$s kB $(basename $(dirname $f)) $(awk '/^Name:/{print $2}' "$f")"
+done | sort -rn | head -20 > 05-swaptop.txt
+
+docker exec app sh -c 'tr "\0" " " < /proc/1/cmdline; echo; grep -E "VmRSS|VmSwap|Threads" /proc/1/status; ls /proc/1/task|wc -l' > 06-jvm.txt
+docker exec app jcmd 1 VM.flags >> 06-jvm.txt
+docker exec app jcmd 1 GC.heap_info >> 06-jvm.txt
+docker exec app jstat -gcutil 1 1000 20 >> 06-jvm.txt
+
+mysql -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Threads_running','Threads_connected','Innodb_row_lock_waits','Innodb_row_lock_time_avg');" > 07-mysql.txt
+mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size'; SHOW FULL PROCESSLIST; SHOW ENGINE INNODB STATUS\G; SHOW BINARY LOGS;" >> 07-mysql.txt
+
+# ============ 阶段 2：磁盘与 IO ============
+{ df -h; df -i; } > 08-disk.txt
+du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/lib/docker 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+du -xh --max-depth=1 /var/log 2>/dev/null | sort -rh | head -20 >> 08-disk.txt
+docker system df -v >> 08-disk.txt
+journalctl --disk-usage >> 08-disk.txt
+vgs; pvs >> 08-disk.txt
+docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.LogPath}}' | while read n p; do echo "$n $(du -h "$p" 2>/dev/null|cut -f1)"; done >> 08-disk.txt
+lsof -nP +L1 2>/dev/null | head -40 >> 08-disk.txt
+
+iostat -x 1 10 > 09-io.txt
+pidstat -d 1 5 >> 09-io.txt
+
+# ============ 阶段 3：时间线对齐 ============
+dmesg -T | grep -i 'killed process' | tail -5 > 10-timeline.txt
+grep -riE 'timeout|timed out' /var/log/app/ 2>/dev/null | tail -50 >> 10-timeline.txt
+docker logs --timestamps --tail 500 app 2>&1 | tail -100 >> 10-timeline.txt
+
+echo "取证完成，目录：/var/tmp/diag"
+```
+
+---
+
+# 七、判读决策树
+
+拿到数据后**严格按此顺序**判读，不要跳步：
+
+1. **看 `/proc/pressure/*`** → 确定瓶颈是 memory / io / cpu 中的哪一个。这一步决定后面所有分支。
+2. **看 `01-oom.txt` 有无 `Memory cgroup` 前缀 + `02-inspect.txt` 的 `OOMK=true`** → 区分 **cgroup OOM**（限额问题）还是 **全局 OOM**（主机内存问题）。
+3. **看 `04-app-cgroup.txt` 的 `memory.failcnt` 与 `memory.stat` 的 anon/file** → 判断是"限额太小"还是"应用真吃这么多"。`failcnt` 为 0 说明它没撞过限额。
+4. **看 `06-jvm.txt` 的 `MaxHeapSize` 与 `jstat` 老年代/FGC** → 三分支：
+   - JVM 未感知容器限额 → 配置问题，改 `MaxRAMPercentage`
+   - 老年代持续 100% 且 FGC 频繁 → 泄漏或堆过小，采转储分析
+   - FGC 很少但 `FGCT` 单次极大 → **GC 停顿型超时**，与 OOM 无关，独立成因
+5. **看 `03-vmstat.txt` 的 `si/so` 与 `03-rundcount.txt` 的 R/D 计数** → 判断 load 8.72 是 CPU 饱和（R 多）还是换页/IO 阻塞（D 多、`si/so` 非零）。
+6. **看 `08-disk.txt` 归因** → 确定 96% 的来源，再决定回收对象与是否 `lvextend`。同时看 `df -i` 排除 inode 满。
+7. **看 `10-timeline.txt`** → 确认超时与 OOM 是否同刻。**不同刻则内存只是并发症状**，必须回到应用层（下游依赖、锁、磁盘写延迟）继续查，不要停在"OOM 导致超时"这个结论上。
+
+**最后一条纪律：** 在 P0 取证完成前，不执行任何 `restart` / `prune` / `rm` / `sysctl -w` / `docker update`。现场只有一次。
+PS E:\AI\Applications\Strata\terminal\0.1.96> strata serve --profile "E:\AI\Applications\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.json"
+[strata] Qwen4-35B-A3B: The engine keeps 7 GiB of RAM free for the system and your programs (STRATA_RAM_KEEP_GIB in this model's environment changes it, 0 turns it off)
+[strata] Qwen4-35B-A3B: this NVIDIA card runs the wide-window kernels for parallel chats by default (STRATA_KQP_PARALLEL=1 STRATA_KQP_CUDA=1; the exact mode); set STRATA_KQP_PARALLEL=0 in the run config's env (or the environment) to turn it off
+loading the model (the first start takes a minute or two) ...
+[strata] drafting: DFlash2 alone (--draft dflash2, --draft-conf 0.35)
+[strata] drafting: draft vocabulary: draft_vocab.bin (the default)
+[strata] Qwen4-35B-A3B: Windows: 1280 MiB of video memory are kept free for the display and your programs (setup wrote 512, below the point where the display driver pages GPU memory to RAM); `--vram-reserve-mib N` in this model's options sets a number
+[strata] note: config args has --spec 2, overridden to --spec 6 by drafting=dflash2 (set --spec in user_args or via `strata launch --set spec=...` to pin it)
+[strata] starting the engine: reading the model's weights ...
+[strata] loading the experts into RAM (about 20 GB) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] filling the GPU's expert cache (5262 experts, 8.19 GiB of VRAM) ...
+[strata] almost ready ...
+[strata] thinking level: high (effort "high" in the config; a request, or the Chat settings shared with other apps, can set its own)
+ready: http://127.0.0.1:8095/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       open http://127.0.0.1:8095/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 4,096 of 49,966 tokens, 4 s so far
+[strata] reading the prompt: 20,480 of 49,966 tokens, 7 s so far
+[strata] reading the prompt: 36,864 of 49,966 tokens, 10 s so far
+[strata] thinking: 33 of budget 60824 (max 81098) tokens, 92.2 tok/s, 11 s
+[strata] thinking: 192 of budget 60824 (max 81098) tokens, 140.4 tok/s, 12 s
+[strata] thinking: 385 of budget 60824 (max 81098) tokens, 162.0 tok/s, 13 s
+[strata] answering: 659 of max 81098 tokens, 194.6 tok/s, 14 s
+[strata] answering: 1033 of max 81098 tokens, 235.5 tok/s, 15 s
+[strata] answering: 1430 of max 81098 tokens, 265.3 tok/s, 16 s
+[strata] answering: 1857 of max 81098 tokens, 290.3 tok/s, 17 s
+[strata] answering: 2219 of max 81098 tokens, 299.7 tok/s, 18 s
+[strata] answering: 2593 of max 81098 tokens, 308.2 tok/s, 19 s
+[strata] answering: 2939 of max 81098 tokens, 311.8 tok/s, 20 s
+[strata] answering: 3292 of max 81098 tokens, 315.4 tok/s, 21 s
+[strata] answering: 3641 of max 81098 tokens, 318.4 tok/s, 22 s
+[strata] answering: 4021 of max 81098 tokens, 322.9 tok/s, 23 s
+[strata] answering: 4371 of max 81098 tokens, 324.6 tok/s, 24 s
+[strata] answering: 4722 of max 81098 tokens, 326.3 tok/s, 25 s
+[strata] answering: 5117 of max 81098 tokens, 330.7 tok/s, 26 s
+[strata] answering: 5449 of max 81098 tokens, 330.3 tok/s, 27 s
+[strata] answering: 5799 of max 81098 tokens, 331.2 tok/s, 28 s
+[strata] answering: 6179 of max 81098 tokens, 333.6 tok/s, 29 s
+[strata] answering: 6561 of max 81098 tokens, 335.8 tok/s, 30 s
+[strata] answering: 6979 of max 81098 tokens, 339.7 tok/s, 31 s
+[strata] answering: 7384 of max 81098 tokens, 342.5 tok/s, 32 s
+[strata] answering: 7765 of max 81098 tokens, 344.2 tok/s, 33 s
+[strata] answering: 8121 of max 81098 tokens, 344.7 tok/s, 34 s
+[strata] answering: 8476 of max 81098 tokens, 344.8 tok/s, 35 s
+[strata] answering: 8810 of max 81098 tokens, 344.3 tok/s, 36 s
+[strata] answering: 9183 of max 81098 tokens, 345.2 tok/s, 37 s
+[strata] answering: 9551 of max 81098 tokens, 345.9 tok/s, 38 s
+[strata] done: 9704 tokens in 38 s (346.5 tok/s) (stop, cancel=False), expert cache 92.8% hit (+0.4% of the routed experts over PCIe) [request c9f7bd768f2c, 2026-12-27 19:34:33]
