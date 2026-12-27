@@ -1,573 +1,655 @@
+PS C:\Users\sky12> Select-String -Path "$Tools\iq_pack.py" `
+>>   -Pattern "def main|def read|GGUF|type_name|class " `
+>>   -Context 2,5
 
-========== E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py [4735-4815] ==========
- 4735:     """The engine's arguments: the config's, and with several GPUs the layer split across them ("layer_split" in the
- 4736:     config: "auto" by default, or the first layer of each later GPU's share, e.g. "18" or "16,32"; see
- 4737:     layer_split_value). `exe` is the engine program that will start: the drafter's flags follow what that program takes
- 4738:     (strata_control/drafting.py engine_form). `announce=False` builds the arguments without the "[strata] drafting" lines
- 4739:     and without leaving a note for the next engine start (the retry arguments of mtp_retry_args)."""
- 4740:     if qwen4_kind.needs_move_before_start(cfg):        # 0.2.34: a config that still names strata-q4-lite is moved before the start (main below); it never starts that program (a split leg neither)
- 4741:         raise SystemExit("[strata] " + qwen4_kind.MOVE_FAILED_LINE.format(note="Run strata models move-to-main for it, then start it again."))
- 4742:     if qwen4_kind.is_qwen4(cfg) and not cfg.get(qwen4_kind.SPLIT_MARK):    # Qwen4-35B-A3B runs on the Strata engine program: the generic start, then its sidecar / Loop / picture flags (serve/qwen4_kind.py)
- 4743:         raw_cfg_args = [str(a) for a in (cfg.get("args") or [])]
- 4744:         cfg_spec = raw_cfg_args[raw_cfg_args.index("--spec") + 1] if "--spec" in raw_cfg_args[:-1] else None
- 4745:         args = qwen4_kind.extra_args(cfg, engine_args(qwen4_kind.split_config(cfg), exe, announce=announce), exe, announce=announce)
- 4746:         if "--mtp" in args and "--spec-min-p" in args:
- 4747:             # The Qwen4 sidecar supplies its default after user_args were applied. Restore only this explicit choice;
- 4748:             # the sidecar's availability and the other drafter choices remain authoritative.
- 4749:             choices = [g for g in user_args.groups(user_args.capture(cfg)) if user_args.flag_of(g) == "--spec-min-p" and len(g) == 2]
- 4750:             if choices:
- 4751:                 args = user_args.merge(args, choices[-1])
- 4752:         final_spec = args[args.index("--spec") + 1] if "--spec" in args[:-1] else None
- 4753:         if announce and cfg_spec is not None and final_spec is not None and cfg_spec != final_spec:
- 4754:             # #10626: make derived --spec precedence visible in server.log so hand-edits to args aren't silently dropped.
- 4755:             src = (f"drafting={cfg.get('drafting')}" if "--draft" in args
- 4756:                    else (f"qwen4_mtp_spec={cfg.get('qwen4_mtp_spec')}" if cfg.get("qwen4_mtp_spec") is not None else "drafting"))
- 4757:             print(f"[strata] note: config args has --spec {cfg_spec}, overridden to --spec {final_spec} by {src} "
- 4758:                   "(set --spec in user_args or via `strata launch --set spec=...` to pin it)", flush=True)
- 4759:         return args
- 4760:     if hy4_kind.is_hy4(cfg):                     # the Hy4-Flash engine takes none of the Flash-Next flags below (serve/hy4_kind.py)
- 4761:         return hy4_kind.engine_args(cfg, exe, announce=announce)
- 4762:     if inkling_kind.is_inkling(cfg):             # the Inkling-2-Mini engine takes its own flags (serve/inkling_kind.py)
- 4763:         return inkling_kind.engine_args(cfg, exe, announce=announce)
- 4764:     if ling32_kind.is_ling32(cfg):               # the Ling-3.2-Air engine takes its own flags (serve/ling32_kind.py)
- 4765:         return ling32_kind.engine_args(cfg, exe, announce=announce)
- 4766:     if nemochonk_kind.is_nemochonk(cfg):         # the NemoChonk-Nano-95B-A7B engine takes its own flags (serve/nemochonk_kind.py)
- 4767:         return nemochonk_kind.engine_args(cfg, exe, announce=announce)
- 4768:     if muse_kind.is_muse(cfg):                   # the Muse Glimmer engine takes its own flags (serve/muse_kind.py)
- 4769:         return muse_kind.engine_args(cfg, exe, announce=announce)
- 4770:     if dsv41_kind.is_dsv41(cfg):                 # DeepSeek-V4.1-Flash-1214 direct-GGUF engine takes its own flags (serve/dsv41_kind.py)
- 4771:         return dsv41_kind.engine_args(cfg, exe, announce=announce)
- 4772:     args = list(cfg["args"])
- 4773:     # "user_args" (strata_control/user_args.py): the options the person set by hand, over the generated ones at every start,
- 4774:     # so a setup run or the app rewriting "args" cannot undo them (#3216 #3215 #3270)
- 4775:     # #6203: the options of "args" that differ from "args_written" were put there by hand and count the same (docs/TERMINAL_LAUNCH.md): drafting.apply below
- 4776:     # reads "user_args" to know which of --spec / --draft-conf the person chose, so it gets the captured list, not only the stored one.
- 4777:     mine = user_args.capture(cfg)
- 4778:     if mine:
- 4779:         args = user_args.merge(args, mine)
- 4780:     if cfg.get("arch") == "hy4-flash":
- 4781:         parallel = cfg.get("parallel")
- 4782:         if isinstance(parallel, int) and not isinstance(parallel, bool) and parallel > 1 and "--parallel" not in args:
- 4783:             args += ["--parallel", str(parallel)]
- 4784:         engine_exe = exe or cfg.get("exe")
- 4785:         args = conversation_cache_budget_args(args, engine_exe, announce, cwd=cfg.get("cwd"), min_mib=0)
- 4786:         args = conversation_cache_min_tokens_args(args, engine_exe)
- 4787:         return args
- 4788:     # "drafting": auto | mtp | dflash2 | off (strata_control/drafting.py; the Models screen and `strata launch --drafting` write it): which drafter
- 4789:     # guesses ahead. ONE drafter per run: DFlash2 alone (no --mtp, --draft-fallback none) or the MTP alone (no DFlash2 option). Auto is DFlash2 where the engine
- 4790:     # has it, on one card and on a layer split over several cards. A choice that cannot be applied (no drafter file yet, several requests at once) starts the other one if it is on this computer,
- 4791:     # else none, and says why in the engine's /metrics ("drafting_note"). The start never downloads.
- 4792:     shaped = {**cfg, "args": args, **({"user_args": mine} if mine else {})}
- 4793:     backend, archs = drafting.hardware_of_config(cfg)   # #5109: the config's engine family, not an idle card of another vendor; and the cards it runs on
- 4794:     parallel_n = cfg.get("parallel")
- 4795:     binary = engine_binary(exe, cfg) if exe else None
- 4796:     decision = drafting.apply(shaped, klass=drafting.card_class(archs) if archs else drafting_card_class(), data_dir=drafting.data_dir_of(args), backend=backend, archs=archs,
- 4797:                               vram_mib=drafting_vram_mib(cfg, backend, archs),
- 4798:                               slots=parallel_n if isinstance(parallel_n, int) and not isinstance(parallel_n, bool) else 0,
- 4799:                               engine=binary,
- 4800:                               stages=len(gpu_list(cfg)) if layer_split_of(cfg) else 1)
- 4801:     args = shaped["args"]
- 4802:     if announce:
- 4803:         drafting.remember_note(decision.note)
- 4804:         if decision.note:
- 4805:             print(f"[strata] {drafting.line(decision.drafter, decision.note)}", flush=True)
- 4806:             hint = drafting.fetch_hint(decision, model_name=cfg.get("model_name"), backend=backend, archs=archs, data_dir=drafting.data_dir_of(args), args=args,
- 4807:                                        vram_mib=drafting_vram_mib(cfg, backend, archs))
- 4808:             if hint:
- 4809:                 print(f"[strata] {hint}", flush=True)
- 4810:         elif decision.flags and drafting.slot_drafts_run(args, parallel_n, layer_split_of(cfg)):
- 4811:             print(f"[strata] {drafting.SLOT_DRAFTS_LINE}", flush=True)
- 4812:         elif decision.flags:
- 4813:             print(f"[strata] drafting: DFlash2 alone ({' '.join(decision.flags[:2])}, --draft-conf {args[args.index('--draft-conf') + 1] if '--draft-conf' in args else '-'})", flush=True)
- 4814:         if decision.vocab:                                   # log only (a support log shows which draft vocabulary was used and why)
- 4815:             print(f"[strata] drafting: {decision.vocab}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:1:"""tools/iq_pack.py - plan v0.3 P6: a native pack for an
+y of the model files (Q2_0, IQ2_XS, IQ3_XXS).
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:2:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:3:    python tools/iq_pack.py --gguf <model>-00001-of-0000
+2.gguf --out pack/iq3_xxs            (standalone)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:4:    python tools/iq_pack.py --gguf <model>-00001-of-0000
+2.gguf --base pack/full --out ...    (share dense.bin)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:5:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:6:The i-quant experts cannot be re-expressed in the Q2_0 p
+ack form, so this pack keeps every quantized tensor in
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:7:its GGUF form:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:8:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:9:  experts.bin          optional (--experts-bin): per lay
+er, 512 blobs of [gate rows | up rows | down rows], the
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:10:                       raw GGUF slices.  Blob size is p
+er layer (the files mix IQ1_M ... IQ3_S gate/up and Q2_0 /
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:11:                       IQ4_NL down).  experts.bin.src.j
+son says which source it was cut from (the shards' names and
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:12:                       sizes, the hash of native_expert
+s.txt); an experts.bin is reused only when that matches.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:13:  native_experts.txt   one line per layer: layer gu_typ
+e d_type offset blob_bytes gate_off up_off down_off [shard];
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:14:                       written last, so a pack without
+it is not finished
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:15:  index.txt            the table the engine loads.  Qua
+ntized dense tensors, token_embd and output are served
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:16:                       natively from the GGUF by the en
+gine (--native): their rows carry shape only.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:17:  dense.bin            standalone: the BF16/F16/F32 ten
+sors in the form the engine reads them (index kinds 4/5/2;
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:18:                       3 = F32 narrowed to F16 by the l
+oader) - as the GGUF stores them, or converted (FORM below).
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:19:  conversions.json     every tensor that was converted:
+ shard, source/destination type, method, whether it was
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:20:                       exact, the largest absolute erro
+r, the source bytes' sha256 (schema 1).
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:21:                       With --base: the base (Q2_0) pac
+k's dense.bin, hard-linked - the float tensors are
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:22:                       byte-identical in all three mode
+l files (checked) - plus extra.bin for tensors that are
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:23:                       float here but quantized in the
+base pack (blk.1.ple_key).
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:24:  tokenizer/           exported from the GGUF (tools/st
+rata_tokenizer.py), with the model's chat template.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:25:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:26:Split files: every shard of the model is read (<name>-0
+000N-of-0000M.gguf beside --gguf; a missing shard is an
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:27:error), so the layers may be split anyhow (Swift 1.5's
+GGUFs put layers 13-47 in shard 2 and the PLE table in
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:28:shard 1).  A layer whose experts are not in shard 1 nam
+es its shard in native_experts.txt (v3).  A shard boundary
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:29:may even fall inside a layer (Unsloth's UD-Q4_K_XL: lay
+er 11's down in shard 2, its gate and up in shard 3): that
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:30:layer's shard column is per role, `gate,up,down` (an em
+pty field = the --gguf shard), and only then is the file
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:31:v4, so an older engine refuses it instead of misreading
+ it.  Every other pack stays v3, byte for byte.  Router
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:32:tensors stored as F32 whose values are exactly BF16 (Sw
+ift 1.5) are written as BF16, the form the engine's router
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:33:takes (so are the other F32 tensors the engine reads as
+ BF16, when exact); anything else is refused.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:34:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:35:For ordinary quants, --compat-bf16 dequantizes the smal
+l projections that the engine reads as BF16, using
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:59:HERE = pathlib.Path(__file__).resolve().parent
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:60:sys.path.insert(0, str(HERE))
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:61:import gguf_reader as G  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:62:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:63:FLOAT = {"BF16", "F32", "F16"}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:64:ROUTERS = ("ffn_gate_inp.weight", "ffn_gate_inp_shexp.w
+eight")
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:65:NOT_IN_PACK = {"per_layer_token_embd.weight"}      # th
+e 28.8 GB PLE table: read from its GGUF by the engine
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:66:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:67:# The float form the engine reads each pack tensor in (
+name without `blk.N.`; from eddoursul/Strata's FORM table).
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:68:# The residual, router, GDN, QSA and PLE kernels read t
+hese small projections as BF16, the norms as F32 and the PLE
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:69:# conv as F16.  GSQ-RCO files already store them that w
+ay; other files do not (Unsloth's UD-Q4_K_XL: the routers,
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:70:# SSM gates and injections F32, the hyper-connection pr
+ojections and the PLE value Q8_0, the PLE conv F32), so a
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:75:#
+             by default - the kernel reads nothing else
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:76:#   F16 / BF16 -> F32
+             exact widening, by default
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:77:# Tensors not named here are written as stored (floats)
+ or served from the GGUF (quantized), as before.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:78:FORM = {
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:79:    "ffn_gate_inp.weight": "BF16", "ffn_gate_inp_shexp.
+weight": "BF16",
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:80:    "hc_attn_down.weight": "BF16", "hc_attn_up.weight":
+ "BF16", "hc_attn_inject.weight": "BF16",
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:81:    "hc_ffn_down.weight": "BF16", "hc_ffn_up.weight": "
+BF16", "hc_ffn_inject.weight": "BF16",
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:82:    "output_hc_down.weight": "BF16", "output_hc_up.weig
+ht": "BF16",
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:90:    "ssm_norm.weight": "F32",
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:91:}
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:92:# PLE key encodings left in the GGUF for the engine's n
+ative PLE key: the formats NativeDense serves (Q2_0; Q8_0 in
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:93:# UD-Q4_K_XL; IQ3_XXS and IQ4_XS, #381).  Other quantiz
+ed keys take the BF16 path (--compat-bf16), as before.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:94:NATIVE_PLE_KEY = {"Q2_0", "Q8_0", "IQ3_XXS", "IQ4_XS"}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:95:KIND = {"BF16": "4", "F16": "5", "F32": "2"}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:96:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:97:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:100:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:101:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:102:def needs_bf16(name: str, type_name: str) -> bool:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:103:    """Whether the engine reads `name` as BF16 from th
+e pack (not natively from the GGUF)."""
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:104:    if name == "blk.1.ple_key.weight" and type_name in
+ NATIVE_PLE_KEY:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:105:        return False
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:106:    return form_of(name) == "BF16"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:107:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:108:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:109:def dequantize(raw: np.ndarray, type_name: str) -> np.
+ndarray:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:110:    """The tensor's values as float32 (float types exa
+ctly, quantized ones through tools/strata_quants.py)."""
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:111:    if type_name == "F32":
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:112:        return raw.view(np.float32)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:113:    if type_name == "F16":
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:114:        return raw.view(np.float16).astype(np.float32)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:115:    if type_name == "BF16":
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:116:        return (raw.view(np.uint16).astype(np.uint32)
+<< 16).view(np.float32)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:117:    from _paths import gguf_lib
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:118:    gguf = gguf_lib()
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:119:    return gguf.quants.dequantize(raw, gguf.GGMLQuanti
+zationType[type_name]).astype(np.float32).reshape(-1)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:120:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:121:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:122:def bf16_bytes(raw: np.ndarray, type_name: str) -> byt
+es:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:123:    from _paths import gguf_lib
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:124:    gguf = gguf_lib()
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:125:    Q, quants = gguf.GGMLQuantizationType, gguf.quants
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:126:    values = quants.dequantize(raw, Q[type_name])
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:127:    if not np.isfinite(values).all():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:128:        raise ValueError("cannot convert non-finite we
+ights to BF16")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:129:    # ggml's round-to-nearest-even conversion, includi
+ng correct halfway rounding.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:130:    return quants.quantize(values, Q.BF16).tobytes()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:131:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:143:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:144:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:145:class Model:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:146:    """All shards of one model: name -> (GGUFFile, Ten
+sorInfo, memmap, shard path)."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:147:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:148:    def __init__(self, first: pathlib.Path):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:149:        import re
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:150:        m = re.search(r"-(\d{5})-of-(\d{5})\.gguf$", f
+irst.name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:151:        paths = [first]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:152:        if m:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:153:            total = int(m.group(2))
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:154:            paths = [first.with_name(first.name[:m.sta
+rt()] + "-%05d-of-%05d.gguf" % (i, total))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:155:                     for i in range(1, total + 1)]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:156:        missing = [str(p) for p in paths if not p.is_f
+ile()]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:157:        if missing:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:158:            raise FileNotFoundError("missing model sha
+rds (wait for the download): " + ", ".join(missing))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:159:        self.paths = paths
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:160:        self.files = [G.GGUFFile(p) for p in paths]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:161:        self.sizes = [p.stat().st_size for p in paths]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:162:        check_split(self.files)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:163:        self.where = {}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:164:        for p, g in zip(paths, self.files):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:165:            mm = np.memmap(p, dtype=np.uint8, mode="r"
+)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:178:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:179:def check_split(files) -> None:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:180:    """The split keys, as the engine checks them (stra
+ta::GgufModel): shard 1 carries the metadata, and every shard
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:181:    declares split.count / split.no (and split.tensors
+.count) consistently - a shard of another model, or a shard
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:182:    renamed into the family, is refused rather than mi
+xed in."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:183:    n = len(files)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:184:    meta0 = files[0].metadata
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:185:    if n == 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:186:        if int(meta0.get("split.count", 1)) > 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:187:            raise ValueError(f"{files[0].path.name} is
+ shard 1 of {meta0['split.count']}, but its name has no "
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:188:                             "-00001-of-0000N.gguf to
+find the others by")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:189:        return
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:190:    if "general.architecture" not in meta0:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:191:        raise ValueError(f"{files[0].path.name} has no
+ general.architecture; the first shard of a split model "
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:192:                         "carries the metadata")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:193:    total = meta0.get("split.tensors.count")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:209:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:210:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:211:def read_index(path: pathlib.Path):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:212:    rows, header = {}, []
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:213:    for line in path.read_text(encoding="utf-8").split
+lines():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:214:        if line.startswith("#"):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:215:            header.append(line)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:216:            continue
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:229:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:230:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:231:def convert(name: str, type_name: str, raw: np.ndarray
+, compat_bf16: bool):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:232:    """The pack form of one tensor the engine reads fr
+om dense.bin: (kind, stored bytes, destination bytes,
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:233:    record or None), or an error string.  `record` des
+cribes a conversion for conversions.json."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:234:    form = form_of(name)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:235:    if form is None or form == type_name:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:236:        return KIND[type_name], raw.tobytes(), raw.nby
+tes, None
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:237:    values = dequantize(raw, type_name)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:238:    rec = {"src_type": type_name, "dst_type": form}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:239:    if form == "BF16":
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:240:        u = values.view(np.uint32) if type_name == "F3
+2" else None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:241:        if u is not None and not np.count_nonzero(u &
+0xFFFF):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:242:            if not np.isfinite(values).all():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:243:                return f"{name} is F32 with non-finite
+ values; refused rather than converted"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:244:            data = (u >> 16).astype("<u2").tobytes()
+     # the exact BF16 values
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:245:            rec.update(method="f32->bf16: the values a
+re BF16's (low 16 bits zero)", exact=True, max_abs_err=0.0)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:246:            return "4", data, len(data), rec
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:247:        if not compat_bf16:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:248:            what = "F32 with values that are not BF16"
+ if type_name == "F32" else type_name
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:249:            return f"{name} is {what}, but the engine
+requires BF16; use --compat-bf16 (rounds to nearest-even)"
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:250:        data = bf16_bytes(raw, type_name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:251:        got = (np.frombuffer(data, dtype="<u2").astype
+(np.uint32) << 16).view(np.float32)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:252:        rec.update(method="dequantize->bf16 round-to-n
+earest-even (--compat-bf16)" if type_name not in FLOAT else
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:253:                   "%s->bf16 round-to-nearest-even (--
+compat-bf16)" % type_name.lower())
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:254:        rec.update(exact=bool(np.array_equal(got, valu
+es)),
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:255:                   max_abs_err=float(np.max(np.abs(got
+.astype(np.float64) - values))) if values.size else 0.0)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:256:        return "4", data, len(data), rec
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:257:    if form == "F16":
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:258:        if type_name != "F32" and not compat_bf16:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:259:            return f"{name} is {type_name}, but the en
+gine reads F16; use --compat-bf16 (rounds to nearest-even)"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:260:        h = f16_values(values, name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:261:        err = float(np.max(np.abs(h.astype(np.float64)
+ - values))) if values.size else 0.0
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:262:        rec.update(exact=bool(np.array_equal(h.astype(
+np.float32), values)), max_abs_err=err)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:263:        if type_name == "F32":
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:264:            # The F32 bytes go into dense.bin as index
+ kind 3 and the loader narrows them to F16 (nearest-even), the
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:265:            # form the PLE conv kernel reads (#255, go
+pinath87607): 4 B/elem in, 2 B/elem out.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:266:            rec.update(method="f32->f16 by the loader
+(index kind 3, round-to-nearest-even)")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:267:            return "3", raw.tobytes(), raw.nbytes // 2
+, rec
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:268:        rec.update(method="%s->f16 round-to-nearest-ev
+en (--compat-bf16)" % type_name.lower())
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:269:        data = h.astype("<f2").tobytes()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:270:        return "5", data, len(data), rec
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:271:    # form == "F32"
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:272:    if type_name not in ("F16", "BF16") and not compat
+_bf16:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:273:        return f"{name} is {type_name}, but the engine
+ reads F32; use --compat-bf16"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:274:    data = values.astype("<f4").tobytes()
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:275:    rec.update(method="%s->f32 widening" % type_name.l
+ower(), exact=True, max_abs_err=0.0)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:276:    return "2", data, len(data), rec
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:277:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:278:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:279:def index_standalone(src, out, model: Model, compat_bf
+16: bool = False) -> int:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:280:    """Every non-expert tensor of the model: the float
+s the engine reads from the pack into dense.bin in the form it
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:281:    reads them (FORM; converted when stored otherwise,
+ see above), quantized ones served natively from the GGUF."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:282:    if any(n.endswith(".attn_qkv_gate.weight") for n i
+n model.where):
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:283:        print("this GGUF uses llama.cpp's merged tenso
+rs (attn_qkv_gate / ssm_beta_alpha / hc_*_down_inject); "
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:284:              "write the trunk view with terminal/tool
+s/qwen4_split_gguf.py and pack that file")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:285:        return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:286:    todo, problems = [], []
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:287:    for name, (g, t, mm, p) in model.where.items():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:288:        if is_expert(t.name) or t.name in NOT_IN_PACK:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:289:            continue
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:291:            print("tensor %s has %d dimensions; the in
+dex holds three" % (t.name, len(t.shape)))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:292:            return 1
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:293:        # quantized: served from the GGUF unless the e
+ngine reads it from the pack (FORM), which takes
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:294:        # --compat-bf16 to dequantize - except the nat
+ive PLE key encodings
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:295:        form = form_of(name)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:296:        native = t.type_name not in FLOAT and (form is
+ None or (
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:297:            name == "blk.1.ple_key.weight" and t.type_
+name in NATIVE_PLE_KEY))
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:298:        if t.type_name not in FLOAT and not native and
+ not compat_bf16:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:299:            problems.append(f"{name} is {t.type_name},
+ but the engine requires {form}; use --compat-bf16")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:300:        todo.append((name, g, t, mm, p, native))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:301:    # refused before anything is written: the previous
+ pack stays as it was
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:302:    if problems:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:303:        for m in problems[:8]:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:304:            print(m)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:322:            raw = tensor_bytes(mm, g, t)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:323:            try:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:324:                got = convert(name, t.type_name, raw,
+compat_bf16)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:325:            except ValueError as e:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:326:                got = str(e)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:327:            if isinstance(got, str):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:328:                print(got)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:329:                fo.close()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:336:                records.append(rec)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:337:                if "--compat-bf16" in rec["method"]:
+        # the rounding the flag allowed
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:338:                    converted.append({"name": name, "s
+ource_type": t.type_name, "bytes": len(data)})
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:339:            rows.append([t.name, "0", kind, str(at), s
+tr(len(data)), "0", str(dst_bytes), str(ne0), str(ne1),
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:340:                         str(ne2), "0", "0", "1"] + ["
+0"] * 7)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:341:            fo.write(data)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:342:            pad = (-len(data)) % ALIGN
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:343:            fo.write(b"\0" * pad)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:401:        print("cannot find the base pack's shard 1 fro
+m its manifest.json")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:402:        return 1
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:403:    bg = G.GGUFFile(base_src)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:404:    BT = {t.name: t for t in bg.tensors}
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:405:    bmm = np.memmap(base_src, dtype=np.uint8, mode="r"
+)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:406:    header, rows = read_index(base / "index.txt")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:407:    new_rows, extra = [], []
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:408:    served = 0
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:412:            print("tensor %s missing from one of the m
+odels" % name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:413:            return 1
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:414:        if t.type_name in FLOAT and bt.type_name in FL
+OAT:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:415:            if t.type_name != bt.type_name or t.shape
+!= bt.shape or \
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:416:                    not np.array_equal(tensor_bytes(mm
+, g, t), tensor_bytes(bmm, bg, bt)):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:417:                print("float tensor %s differs from th
+e base model; this pack cannot reuse its dense.bin" % name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:418:                return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:419:            new_rows.append(list(f))
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:420:        elif t.type_name in FLOAT:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:421:            if t.type_name != "BF16":
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:422:                print("unexpected float type %s for %s
+" % (t.type_name, name))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:423:                return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:424:            nbytes = t.expected_bytes()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:425:            off = sum(len(b) + (-len(b)) % ALIGN for b
+ in extra)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:426:            extra.append(tensor_bytes(mm, g, t).tobyte
+s())
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:427:            # file 3 = extra.bin, raw BF16 (index kind
+ 4)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:490:            return "%s %d: an expert tensor is not [*,
+ *, %d] of whole blocks" % (noun, b, n_expert)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:491:        per = [t.expected_bytes() // n_expert for t in
+ ts]
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:492:        if per[0] != per[1] or ts[0].type_name != ts[1
+].type_name:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:493:            return "%s %d: gate and up differ in type"
+ % (noun, b)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:494:        blob = per[0] + per[1] + per[2]
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:495:        nvfp4 = ts[0].type_name == "NVFP4" or ts[2].ty
+pe_name == "NVFP4"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:496:        if nvfp4:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:497:            # NVFP4 (ModelOpt) carries one F32 weight_
+scale_2 per expert and projection, which the block format has
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:498:            # no room for. Each blob gets a 16-byte ta
+il {s_gate, s_up, s_down, 0} so every consumer that already
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:499:            # moves whole blobs (the arena, the device
+ cache, the prefill staging, a second GPU) moves the scales
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:500:            # with the weights; the gate/up kernels re
+ad it. See tools/nvfp4_convert.py.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:501:            # a mixed expert (e.g. NVFP4 gate/up + Q8_
+0 down) has the tail too, with 1.0 for the other projection
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:502:            if any(t.type_name == "NVFP4" and "blk.%d.
+ffn_%s_exps.scale" % (b, r) not in T for t, r in zip(ts, ROLES)):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:503:                return "%s %d: NVFP4 experts without t
+heir .scale tensors" % (noun, b)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:504:            blob += NVFP4_TAIL
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:505:        layout.append((l, ts[0].type_id, ts[2].type_id
+, offset, blob, ts))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:506:        ws = [model.where[n] for n in names]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:507:        files = ["" if w[3] == src else w[3].name for
+w in ws]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:508:        column = files[0] if len(set(files)) == 1 else
+ ",".join(files)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:509:        n_split += len(set(files)) != 1
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:510:        if nvfp4:   # no GGUF offsets: experts.bin is
+the only source that carries the scale tails
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:511:            lines.append("%d %d %d %d %d" % (l, ts[0].
+type_id, ts[2].type_id, offset, blob))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:512:            offset += blob * n_expert
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:513:            continue
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:514:        line = "%d %d %d %d %d %d %d %d" % (l, ts[0].t
+ype_id, ts[2].type_id, offset, blob,
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:515:                                            *[w[0].dat
+a_start + w[1].offset for w in ws])
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:625:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:626:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:627:def read_json(path: pathlib.Path):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:628:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:629:        return json.loads(path.read_text(encoding="utf
+-8"))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:630:    except (OSError, ValueError):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:631:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:632:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:639:    """
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:640:    # Any shard may carry the metadata; the first that
+ has the key wins (check_split already made sure the
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:641:    # shards agree).  gguf_reader keeps arrays WHOLE -
+ unlike the engine's C++ reader, which samples the first
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:642:    # 64 elements - which is the reason this conversio
+n happens here at all.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:643:    for g in model.files:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:644:        values = g.metadata.get("hy_v4_flash.engram.to
+ken_map")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:645:        if values:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:646:            return np.atleast_1d(np.asarray(values, dt
+ype=np.int64))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:648:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:649:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:650:def main() -> int:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:651:    ap = argparse.ArgumentParser()
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:652:    ap.add_argument("--gguf", required=True, help="the
+ model's shard 1")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:653:    ap.add_argument("--base", help="optional: a Q2_0 c
+anonical pack whose dense.bin holds the shared float tensors")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:654:    ap.add_argument("--out", required=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:655:    ap.add_argument("--skip-experts", action="store_tr
+ue", help="rewrite the index only")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:656:    ap.add_argument("--compat-bf16", action="store_tru
+e",
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:657:                    help="dequantize small non-native
+projections to BF16 for ordinary Qwen4Exp GGUFs "
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:658:                         "(rounds weights; leaves expe
+rts and the PLE table unchanged)")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:659:    ap.add_argument("--experts-bin", action="store_tru
+e",
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:660:                    help="also write experts.bin (the
+engine otherwise reads the experts from the GGUF itself)")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:661:    a = ap.parse_args()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:662:    if a.compat_bf16 and a.base:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:663:        ap.error("--compat-bf16 cannot reuse --base de
+nse weights")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:664:    # setup.py runs this with STRATA_EXIT_WITH_PARENT=
+1: when setup is cancelled or killed (the app quit during "Prepare and load") the packer ends
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:665:    # with it instead of writing on for minutes. What
+it had written is the resumable part (experts.bin.tmp + its sidecar, dense.bin.tmp).
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:668:    # HF snapshot files are symlinks to hash-named blo
+bs. Keep the shard filename for discovery: .absolute(), not
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:669:    # .resolve(), which would follow the link to the b
+lob and lose the -0000N-of-0000M name.
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:670:    src = pathlib.Path(a.gguf).absolute()
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:671:    base = pathlib.Path(a.base).resolve() if a.base el
+se None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:672:    out = pathlib.Path(a.out)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:673:    out.mkdir(parents=True, exist_ok=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:674:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:675:    g = G.GGUFFile(src)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:676:    mm = np.memmap(src, dtype=np.uint8, mode="r")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:677:    model = Model(src)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:678:    if len(model.paths) > 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:679:        print("model shards: " + ", ".join(p.name for
+p in model.paths))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:680:    # ---- the expert table first: a model that cannot
+ be packed is refused before any file of the pack changes
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:684:        return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:685:    layout, text, n_expert, offset = got
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:686:    if any(t.type_name == "NVFP4" for *_, ts in layout
+ for t in ts):
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:687:        a.experts_bin = True   # the GGUF holds the we
+ights without the scale tails: the engine must read experts.bin
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:688:    # ---- prism.hadamard: rotated experts need hadama
+rd.txt beside native_experts.txt, which becomes v5 so an engine
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:689:    # that cannot rotate refuses the pack (instead of
+running the folded experts on unrotated activations)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:690:    t0 = layout[0][5]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:691:    had = hadamard_spec(g.metadata, layout, int(t0[0].
+shape[0]), int(t0[2].shape[0]))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:692:    if isinstance(had, str) and not had.startswith("#
+strata hadamard"):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:711:        another format gets exactly 1.0 (the engine mu
+ltiplies by the tail unconditionally). None for a bad scale."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:712:        s = [np.frombuffer(model.bytes("blk.%d.ffn_%s_
+exps.scale" % (l, r)).tobytes(), dtype=np.float32)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:713:             if t.type_name == "NVFP4" else np.ones(n_
+expert, dtype=np.float32) for t, r in zip(ts, ROLES)]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:714:        tail = np.zeros((n_expert, NVFP4_TAIL // 4), d
+type=np.float32)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:715:        tail[:, 0], tail[:, 1], tail[:, 2] = s[0], s[1
+], s[2]
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:716:        if not np.isfinite(tail).all() or (tail[:, :3]
+ <= 0).any():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:717:            print("layer %d: a non-finite or non-posit
+ive NVFP4 scale" % l)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:718:            return None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:722:        """(n_expert, blob): gate | up | down [| the N
+VFP4 scale tail] per expert; None for a bad NVFP4 scale."""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:723:        parts = [model.bytes(t.name).reshape(n_expert,
+ -1) for t in ts]
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:724:        if any(t.type_name == "NVFP4" for t in ts):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:725:            tail = nvfp4_tails(l, ts)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:726:            if tail is None:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:727:                return None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:728:            parts.append(tail)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:729:        chunk = np.concatenate(parts, axis=1)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:734:        # the sidecar names the shards by name and siz
+e, which a re-quantized or fine-tuned checkpoint of the same
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:735:        # geometry packed into the same folder can sha
+re: compare the first and last blobs of the first, middle and
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:736:        # last layers with the GGUF too (six blobs, so
+ an unchanged pack is still reused at once)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:737:        with open(path, "rb") as f:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:738:            for l, gt, dt, off, blob, ts in (layout[0]
+, layout[len(layout) // 2], layout[-1]):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:739:                for e in (0, n_expert - 1):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:740:                    f.seek(off + e * blob)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:741:                    want_blob = b"".join(model.bytes(t
+.name).reshape(n_expert, -1)[e].tobytes() for t in ts)
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:742:                    if any(t.type_name == "NVFP4" for
+t in ts):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:743:                        tail = nvfp4_tails(l, ts)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:744:                        want_blob += tail[e].tobytes()
+ if tail is not None else b""
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:745:                    if f.read(blob) != want_blob:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:746:                        reuse = False
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:747:        if not reuse:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:748:            print("%s matches %s but not this GGUF's e
+xpert blobs" % (path, sidecar.name))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:749:    if path.exists() and not reuse and not a.experts_b
+in:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:750:        if sidecar.exists():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:751:            print("%s was cut from another source than
+ this model (%s): the engine would read it instead of "
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:752:                  "the GGUF.  Delete it, or rerun with
+ --experts-bin to rewrite it." % (path, sidecar.name))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:753:            return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:754:        print("warning: %s has no %s, so nothing says
+it belongs to this model; the engine reads it instead of "
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:755:              "the GGUF (rerun with --experts-bin to r
+ewrite it)" % (path, sidecar.name))
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:756:    if a.base:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:757:        if any(w[3] != src for w in model.where.values
+() if not w[1].name in NOT_IN_PACK):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:758:            print("--base needs a model whose tensors
+are all in shard 1")
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:759:            return 1
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:760:        (out / "native_experts.txt").unlink(missing_ok
+=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:765:        return rc
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:766:    if not (out / "tokenizer" / "vocab.json").exists()
+ or not (out / "tokenizer" / "chat_template.jinja").exists():
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:767:        subprocess.run([sys.executable, str(HERE / "st
+rata_tokenizer.py"), "--gguf", str(src), "--out", str(out)],
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:768:                       check=True)   # writes <out>/to
+kenizer/
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:769:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:770:    # Store the Engram token remapping in the pack for
+ runtime lookup.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:771:    tmap = engram_token_map(model)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:772:    if tmap is not None:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:793:    if a.skip_experts or not a.experts_bin:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:794:        if path.exists() and not a.experts_bin:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:795:            print("note: %s/experts.bin exists; the en
+gine reads it instead of the GGUF" % out)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:796:        return 0
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:797:    if reuse:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:798:        print("experts.bin was cut from this model's s
+hards (%s); not rewritten" % sidecar.name)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:799:        return 0
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:800:    # written under a temporary name and renamed when
+complete, then the sidecar: an interrupted write leaves no
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:805:    # A stop part-way (a kill, a power cut) used to co
+st the whole write again (40 GB, minutes).  The finished layers are kept:
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:806:    # after every layer the file is flushed to disk an
+d experts.bin.tmp.json says how many layers are in it and which source they were
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:807:    # cut from.  The next run continues at that layer
+when the source is the same and the last kept layer still matches the GGUF.
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:808:    start = 0
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:809:    if part.exists():
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:810:        done = read_json(progress)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:811:        k = done.get("layers") if isinstance(done, dic
+t) and done.get("want") == want else None
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:812:        if isinstance(k, int) and 0 < k <= len(layout)
+ and part.stat().st_size >= (layout[k][3] if k < len(layout) else offset):
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:840:            note.replace(progress)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:841:            if l % 8 == 0:
+> E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:842:                print("  layer %2d  %-8s/%-7s blob %8d
+  at %.2f GiB" % (l, ts[0].type_name, ts[2].type_name, blob,
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:843:
+                  off / 2**30), flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:844:    part.replace(path)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:845:    progress.unlink(missing_ok=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:846:    side_tmp = out / "experts.bin.src.json.tmp"
+  E:\AI\Applications\Strata\terminal\0.1.96\tools\iq_pack.py:847:    side_tmp.write_text(json.dumps(want, indent=2) + "
+\n", encoding="utf-8")
 
-========== E:\AI\Applications\Strata\terminal\0.1.96\strata_control\drafting.py [2484-2665] ==========
- 2484: def q4_lite_draft_mode(cfg: dict[str, Any], family: str | None = None, slots: int | float | None = 0) -> str | None:
- 2485:     """An explicit DFlash2 pack for a Qwen4-35B target. Stock Flash-Next packs do not apply to this geometry."""
- 2486:     mine = cfg.get("user_args") or []
- 2487:     args = cfg.get("args") or []
- 2488: 
- 2489:     def option(flag: str) -> str | None:
- 2490:         return _flag_value(mine, flag) or _flag_value(args, flag)
- 2491: 
- 2492:     mode = normalize(cfg.get("drafting"))
- 2493:     pack = option("--draft-model")
- 2494:     if not pack or (mode == "auto" and option("--draft") != "dflash2"):
- 2495:         return None
- 2496:     if mode == "auto" and request_count(args, slots) > 1:
- 2497:         return None  # Auto keeps MTP / plain when parallel > 1 (owner, 2026-12-16: the default)
- 2498:     if mode == "auto":  # --draft dflash2 was given explicitly
- 2499:         mode = "dflash2"
- 2500:     if any(str(value or "").lower() in ("q4_lite", "qwen4exp_q4_lite") for value in
- 2501:            (family, cfg.get("family"), cfg.get("geometry"), cfg.get("arch"), cfg.get("model_name"))):
- 2502:         return mode
- 2503:     if cfg.get("exe") == "component:strata-q4-lite" or re.search(r"(?:^|/)qwen4-35b-a3b(?:$|[-_.])", str(cfg.get("model_name") or ""), re.I):
- 2504:         return mode
- 2505:     native = option("--native")
- 2506:     directory = Path(cfg.get("cwd") or ".")
- 2507:     facts = gguf_facts(directory / native) if native else None
- 2508:     if facts:
- 2509:         return mode if facts["arch"] == TARGET_ARCH and facts["hidden"] == 2048 and facts["layers"] in (40, 41) else None
- 2510:     if TARGET_ARCH in (cfg.get("arch"), family, cfg.get("family")):
- 2511:         target = _pack_target(directory / pack)
- 2512:         if target and target.get("hidden") == 2048 and target.get("taps") == (19, 23, 27, 31, 35):
- 2513:             return mode
- 2514:     return None
- 2515: 
- 2516: 
- 2517: def apply(cfg: dict[str, Any], *, klass: str = "other", data_dir: str | Path | None = None, family: str | None = None,
- 2518:           backend: str | None = None, archs: Any = None, vram_mib: float | None = None, split: bool = False, slots: int = 0,
- 2519:           engine: str | os.PathLike[str] | None = None, stages: int = 1) -> Decision:
- 2520:     """Put the config's ``"drafting"`` choice on its engine arguments (in place): ONE drafter's options and none of the other's. DFlash2: no ``--mtp``, no MTP option,
- 2521:     ``--draft dflash2 --draft-model <pack> --draft-fallback none --mtp-draft-vocab <file> --spec W --draft-conf C`` (W = window_for: 8 on Strix Halo and on cc 12.0 with >= 48 GB, else 6); the person's own ``--spec`` or ``--draft-conf``
- 2522:     in ``user_args`` stays, as does an explicit ``--draft-model`` path. C is 0.35 where the card holds most experts and higher where fewer slots fit (conf_for_slots): from the person's own ``--expert-cache N``,
- 2523:     else from ``vram_mib``, the memory of the one card (None: several cards, a shared-memory chip, unknown: 0.35). MTP: the arguments without any DFlash2 option.
- 2524:     ``off``: neither (the draft layer's own switch, ``"mtp": false``). ``slots`` says that this start serves several requests at
- 2525:     once: with Auto that is the MTP, said in one line (except the one class of slot_drafts_by_default: 2 requests on one large Blackwell card holding every expert, where it is
- 2526:     DFlash2 with a drafter per request); with DFlash2 chosen by name it is DFlash2 with a drafter per request (blocked_by ``named``; ``split``, a layer
- 2527:     split over several cards, is ignored: DFlash2 runs on it). A config from before this rule that names both drafters starts with the one chosen.
- 2528:     A config that names its own DFlash2 pack (``"draft_model"`` / ``"dflash2": {"pack": ...}``, custom_pack) uses that exact file, whatever the model is
- 2529:     called or which family it is: the family gate does not apply, the pinned pack, the tuned fallbacks and the conversion are not consulted, and its file is
- 2530:     checked by custom_pack_ok (whole, unchanged) instead of against the pinned bytes. ``"dflash2": {"tap": "block-input"}`` (or ``"draft_tap"``) adds
- 2531:     ``--draft-tap block-input``: the pack reads the next layer's input after its hyper-connection mix and norm (a Qwen4-style checkpoint), not the layer
- 2532:     output the pinned packs read. Nothing else about the start changes: the window, the confidence and the vocabulary keep their usual rules (a ``--spec`` /
- 2533:     ``--draft-conf`` / ``--mtp-draft-vocab`` in ``user_args`` stays the person's own).
- 2534:     `engine` is the engine program that will start (None: not known, the usual flags): an engine that only takes `--mtp DIR` for the vocabulary gets that
- 2535:     (still without the MTP layer), and an engine without `--draft-fallback` gets no DFlash2 flag at all (the MTP, said in one line)."""
- 2536:     args = [str(a) for a in cfg.get("args") or []]
- 2537:     if normalize(cfg.get("drafting")) == "manual":
- 2538:         # The caller supplies all draft flags, including a model-specific pack.
- 2539:         return Decision("manual", "dflash2" if _flag_value(args, "--draft") == "dflash2" else "mtp")
- 2540:     if cfg.get("split_engine_note") and _flag_value(args, "--draft") == "dflash2":   # the all-cards split engine started with DFlash2 as its drafter (split_engine.split_config): its flags are its own, nothing is added or taken out
- 2541:         return Decision("dflash2", "dflash2")
- 2542:     mine = cfg.get("user_args") or []
- 2543:     q4_mode = q4_lite_draft_mode(cfg, family, slots=slots)
- 2544:     if q4_mode is not None:
- 2545:         from . import user_args
- 2546:         args = user_args.merge(args, cfg.get("user_args"))
- 2547:         if q4_mode in ("off", "mtp"):
- 2548:             base = strip_draft_flags(args)
- 2549:             cfg["args"] = strip_mtp_flags(base) if q4_mode == "off" else base
- 2550:             cfg["mtp"] = q4_mode == "mtp"
- 2551:             return Decision(q4_mode, q4_mode)
- 2552:         form = engine_form(engine)
- 2553:         if backend == "sycl" and form == FORM_FILE:
- 2554:             from . import qwen4_family
- 2555: 
- 2556:             if qwen4_family.is_main_converted_config(cfg, args):
- 2557:                 cards = [archs] if isinstance(archs, str) else archs or ()
- 2558:                 arch_ok = {str(card).strip().lower() for card in cards} == {"arc_b"}
- 2559:                 blocked = blocked_by(args, split=split, slots=slots, named=True, backend=backend)
- 2560:                 pack = _flag_value(args, "--draft-model")
- 2561:                 vocab = _flag_value(args, "--mtp-draft-vocab") or vocab_path(args, data_dir)
- 2562:                 if arch_ok and engine_reads_qwen4_dflash2(engine) and not blocked and pack and vocab:
- 2563:                     tap = custom_tap(cfg) or _flag_value(args, "--draft-tap") or QWEN4_TAP
- 2564:                     flags = list(engine_flags(pack, vocab, form, tap=tap, engine=engine))
- 2565:                     flags[flags.index("--spec") + 1] = str(QWEN4_GGUF_WINDOW)
- 2566:                     flags[flags.index("--draft-conf") + 1] = f"{QWEN4_GGUF_CONF:g}"
- 2567:                     base = _without_flag(strip_mtp_flags(args), "--draft")
- 2568:                     if _flag_value(mine, "--spec") is None:
- 2569:                         base = _without_flag(base, "--spec")
- 2570:                     if _flag_value(mine, "--draft-conf") is None:
- 2571:                         base = _without_flag(base, "--draft-conf")
- 2572:                     cfg["args"] = user_args.merge(flags, base)
- 2573:                     return Decision("dflash2", "dflash2", flags=tuple(flags))
- 2574:                 cfg["args"] = strip_draft_flags(args)
- 2575:                 reason = NOT_THIS_CARD if not arch_ok else NOT_SERVED if not engine_reads_qwen4_dflash2(engine) else NOT_HERE
- 2576:                 return Decision("dflash2", "mtp", reason)
- 2577:         if backend not in ("cuda", "sycl") or form == FORM_NONE:   # the backends serve/qwen4_kind.py also allows: the SYCL engine runs the Qwen4 drafter
- 2578:             cfg["args"] = strip_draft_flags(args)
- 2579:             return Decision("dflash2", "mtp", NOT_THIS_CARD if backend not in ("cuda", "sycl") else NOT_SERVED)
- 2580:         pack = _flag_value(args, "--draft-model")
- 2581:         head = (cfg.get("env") or {}).get("STRATA_DF2_HEAD", os.getenv("STRATA_DF2_HEAD", ""))
- 2582:         vocab = None
- 2583:         if not str(head).startswith("n") and not (_flag_value(args, "--mtp-draft-vocab") or _flag_value(args, "--mtp")):
- 2584:             vocab = vocab_path(args, data_dir)
- 2585:         tap = custom_tap(cfg) or (_flag_value(mine, "--draft-tap") or _flag_value(args, "--draft-tap") or None)
- 2586:         flags = engine_flags(pack, vocab, form, tap=tap, engine=engine)
- 2587:         cfg["args"] = user_args.merge(list(flags), _without_flag(args, "--draft"))
- 2588:         return Decision("dflash2", "dflash2", flags=flags)
- 2589:     pinned_pack = _flag_value(mine, "--draft-model")     # the person's own drafter file, in either place: the config's keys or --draft-model in user_args
- 2590:     name = cfg.get("model_name")
- 2591:     named_pack = custom_pack(cfg) or (Path(pinned_pack) if pinned_pack else None)     # a named pack is the person's assertion: the family gate does not apply
- 2592:     fit = ""
- 2593:     if not supported_model(name, family, pack=named_pack):
- 2594:         # the name is not one setup writes: what the FILE is decides (a renamed Flash-Next file, a hand-written config, a feed model under its own name); Coder, NVFP4 and Swift stay out by name
- 2595:         fit = file_fit(args, data_dir, pack=named_pack) if family is None and not _EXCLUDED_NAME.search(str(name or "")) else ""
- 2596:         if fit == "fits":
- 2597:             name = known_name_of_file(args) or FILE_FITS_AS        # a file that is exactly a known set gets that set's table entry; any other the general defaults
- 2598:     named = normalize(cfg.get("drafting")) == "dflash2" or (normalize(cfg.get("drafting")) == "auto" and auto_dflash2_named(backend, archs, name, family))     # the Coder under Auto on an AUTO_DFLASH2_NAMED card
- 2599:     if not supported_model(name, family, named=named, pack=named_pack):     # another model: its drafting is not this choice's business (Swift, NVFP4, Qwen3.6, the Coder under Auto elsewhere...)
- 2600:         asked = normalize(cfg.get("drafting"))
- 2601:         if asked == "off" or cfg.get("mtp") is False:            # no drafter for this model (its draft layer is off, or a feed model whose entry says drafter: none): say so, start none
- 2602:             # "mtp": false: the server's own draft-layer step takes the layer out (and says so); "drafting": "off" alone: taken out here
- 2603:             cfg["args"] = strip_draft_flags(args) if cfg.get("mtp") is False else strip_mtp_flags(strip_draft_flags(args))
- 2604:             return Decision(asked, "off")
- 2605:         if asked in ("mtp", "dflash2") and is_qwen4_model(name, family, args=args, cfg=cfg) and qwen4_sycl_nofit(backend, name, vram_mib, asked):
- 2606:             cfg["mtp"] = False                                    # Intel Arc: the build does not fit the card with the drafter the person named: plain + lookup, never a drafter that changes the answers
- 2607:             cfg["args"] = strip_mtp_flags(strip_draft_flags(args))
- 2608:             return Decision(asked, "off", QWEN4_SYCL_NOFIT)
- 2609:         if asked == "dflash2" and is_qwen4_model(name, family, args=args, cfg=cfg):
- 2610:             data = Path(data_dir) if data_dir else (data_dir_of(args) or default_data_dir())
- 2611:             form = engine_form(engine)
- 2612:             vocab = vocab_path(args, data)
- 2613:             if form == FORM_DIR and vocab is not None and vocab.name != VOCAB_NAME:
- 2614:                 vocab = None
- 2615:             clean_args = strip_draft_flags(args)
- 2616:             blocked_q4 = blocked_by(clean_args, split=split, slots=slots, named=True, backend=backend) or form == FORM_NONE
- 2617:             q4_mtp_here = True if cfg.get("qwen4_mtp") else mtp_ready(args)
- 2618:             tap = custom_tap(cfg) or _flag_value(mine, "--draft-tap") or QWEN4_TAP
- 2619:             decision = decide("dflash2", model_name=name, family=family, data_dir=data, backend=backend, archs=archs,
- 2620:                               mtp_here=q4_mtp_here, blocked=blocked_q4, vocab_here=vocab is not None,
- 2621:                               args=strip_mtp_flags(clean_args), vram_mib=vram_mib, tap=tap, engine=engine)
- 2622:             if decision.drafter == "dflash2" and data is not None:
- 2623:                 pack = qwen4_pack_path(data, engine, vram_mib=vram_mib, backend=backend, archs=archs)
- 2624:                 base = strip_mtp_flags(clean_args)
- 2625:                 vocab, vocab_line = auto_vocab(cfg, args, vocab, form, data)
- 2626:                 decision.vocab = vocab_line
- 2627:                 flags = list(engine_flags(pack, vocab, form, tap=tap, engine=engine))
- 2628:                 kept_conf = _flag_value(mine, "--draft-conf")
- 2629:                 held = slots_of(base, vram_mib)
- 2630:                 conf_val = qwen4_conf_for(backend, archs, vram_mib, held)
- 2631:                 win_val = qwen4_window_for(backend, archs, vram_mib, held)
- 2632:                 flags[flags.index("--draft-conf") + 1] = kept_conf if kept_conf is not None else f"{conf_val:g}"
- 2633:                 kept_spec = _flag_value(mine, "--spec")
- 2634:                 if kept_spec is None:
- 2635:                     flags[flags.index("--spec") + 1] = str(win_val)
- 2636:                     base = _without_flag(base, "--spec")
- 2637:                 elif _flag_value(base, "--spec") == kept_spec:
- 2638:                     i = flags.index("--spec")
- 2639:                     del flags[i:i + 2]
- 2640:                 else:
- 2641:                     # #11127: apply the user's --spec pin even when base has no --spec (or a stale one).
- 2642:                     base = _without_flag(base, "--spec")
- 2643:                     flags[flags.index("--spec") + 1] = kept_spec
- 2644:                 cfg["args"] = base + flags
- 2645:                 return decision
- 2646:             cfg["args"] = clean_args
- 2647:             if decision.drafter == "off":
- 2648:                 cfg["mtp"] = False
- 2649:             return decision
- 2650:         if asked == "dflash2":
- 2651:             cfg["args"] = strip_draft_flags(args)
- 2652:             return Decision(asked, "mtp", NOT_SUPPORTED)
- 2653:         if fit == "family":                                       # a Qwen3.8-Flash-Next-family file the drafter was not made for (other sizes): the MTP, and the person is told
- 2654:             cfg["args"] = strip_draft_flags(args)
- 2655:             return Decision(asked, "mtp", NOT_SUPPORTED)
- 2656:         if asked == "auto" and qwen4_auto_plain(backend, name, vram_mib):             # Qwen4 Ultra on a CUDA card that cannot hold its experts: Auto starts it plain (qwen4_fit.MTP_AUTO_OFF_BUILDS); a named MTP still wins
- 2657:             cfg["mtp"] = False
- 2658:             cfg["args"] = strip_mtp_flags(strip_draft_flags(args))
- 2659:             return Decision(asked, "off", qwen4_plain_note(backend, name, vram_mib))
- 2660:         return Decision(asked, "mtp")
- 2661:     mtp_here = mtp_ready(args)
- 2662:     vocab = vocab_path(args, data_dir)
- 2663:     form = engine_form(engine)
- 2664:     if form == FORM_DIR and vocab is not None and vocab.name != VOCAB_NAME:
- 2665:         vocab = None                                          # `--mtp DIR` can only name DIR/draft_vocab.bin
 
-========== E:\AI\Applications\Strata\terminal\0.1.96\serve\qwen4_kind.py [300-475] ==========
-  300:     CPU-only `strata-vision` binary (which has no GPU tower on AMD and would fail at start) is downgraded cleanly to "gpu": false."""
-  301:     if not isinstance(cfg, dict) or not is_qwen4(cfg):
-  302:         return cfg
-  303:     from strata_control import qwen4_family
-  304:     vis = cfg.get("vision")
-  305:     be = str(cfg.get("backend") or "cuda").strip().lower()
-  306:     if be != "hip" or not isinstance(vis, dict) or vis.get("gpu") is not True:
-  307:         return cfg
-  308:     if not qwen4_family.is_main_converted_config(cfg, list(cfg.get("args") or [])):
-  309:         return cfg
-  310:     exe_str = str(vis.get("exe") or "")
-  311:     exe_stem = Path(exe_str).stem.lower() if exe_str else ""
-  312:     if exe_stem.endswith("strata-vision-hip"):
-  313:         return cfg
-  314:     new = {k: v for k, v in vis.items() if k not in ("gpu", "cpu_exe", "elastic")}
-  315:     new["exe"] = qwen4_family.cpu_reader_of(vis.get("exe"))
-  316:     new["gpu"] = False
-  317:     if announce:
-  318:         print("[strata] Qwen4-35B-A3B: legacy CPU strata-vision reader switched from gpu=true to CPU (use strata-vision-hip for GPU vision on AMD)", flush=True)
-  319:     return {**cfg, "vision": new}
-  320: 
-  321: 
-  322: def _route(env: dict | None) -> dict:
-  323:     """The `env=` keyword for the route functions of qwen4_family, only when a saved config has its own route to say (qwen4_family.saved_route_env): nothing otherwise, so a caller or a test that replaces a
-  324:     function by a plain one still works."""
-  325:     return {"env": env} if env else {}
-  326: 
-  327: 
-  328: def extra_args(cfg: dict, base_args: list, exe: str | None = None, *, announce: bool = True) -> list:
-  329:     """The flags to add to the generic start's arguments, and the arguments `base_args` without a picture reader the engine cannot use: returns the full list.  The sidecar (Auto and On
-  330:     pass it; Off or no key: nothing) and the Loop file (only when its key is there) go in as qwen4_family says; pictures stay only on an engine that reads them."""
-  331:     from strata_control import qwen4_family
-  332:     cfg = sycl_drafter_cfg(cfg, announce, exe)                                   # Intel Arc: no drafter where the rules of qwen4_fit say plain (every other backend: cfg itself)
-  333:     cfg = auto_plain_cfg(cfg, announce)                                           # NVIDIA / AMD: Drafting Auto is the plan's rule at every start (a tier that spills: plain)
-  334:     args = list(base_args)
-  335:     had_batch_mtp = "--batch-mtp" in [str(a) for a in (cfg.get("args") or [])] or "--batch-mtp" in [str(a) for a in (cfg.get("user_args") or [])]
-  336:     info = probe(exe, args, cfg) if exe and ("--vision" in args or cfg.get(qwen4_family.MTP_CONFIG_KEY)) else None
-  337:     build = qwen4_family.build_of_config(cfg, args)                         # (#8403: the file the start names says the build when the config's model_name is a name of the person's)
-  338:     be = str(cfg.get("backend") or "cuda").lower()
-  339:     metal = qwen4_family.uses_metal_converter(build, be)                   # a .strata tier on a Mac: the converted GGUF on `strata` (--mtp <rt> with the --spec 2 already in the arguments)
-  340:     # a config that is not converted is on the route its setup chose (the route rule judges a fresh install; it is never applied to a saved start): the one-time move rewrites a q4-lite config, no switch does (0.2.34)
-  341:     renv = qwen4_family.saved_route_env(cfg, args)                         # the route this saved config is ON (never the fresh-install rule: a q4-lite config not moved yet still reads pictures with `--vision <file>`)
-  342:     main_conv = qwen4_family.is_main_converted_config(cfg, args)
-  343:     if main_conv and "--kv-grow" not in qwen4_family.main_run_args(be):
-  344:         args = _without(args, ("--kv-grow",))                           # AMD-ONE item 6: a config written before 0.2.33 still names --kv-grow on the hip main route (HIP_MAIN_NO_KV_GROW)
-  345:     elif main_conv and be == "hip" and "--kv-grow" not in args:
-  346:         # R9700-DEC: a hip main config 0.2.33 wrote without --kv-grow, started where the hip route keeps it (qwen4_family.hip_main_kv_grow): the flag comes back
-  347:         i = args.index("--prefill") if "--prefill" in args else len(args)
-  348:         args = args[:i] + ["--kv-grow"] + args[i:]
-  349:     elif not main_conv and qwen4_family.is_gguf_build(build) and "--kv-grow" not in args and qwen4_family.gguf_kv_grow(be):
-  350:         # R9700-DEC: a GGUF config written before the GGUF builds grew their K/V (qwen4_family.gguf_kv_grow): the K/V grows on the card instead of streaming to RAM
-  351:         # Never strip --kv-resident when multi-slot (--batch / parallel >= 2) is requested, because the engine disables --kv-grow under --batch!
-  352:         is_multi_slot = ("--batch" in args) or (int(cfg.get("parallel") or 1) >= 2)
-  353:         if not is_multi_slot:
-  354:             args = qwen4_family._with_kv_grow(_without(args, ("--kv-resident",)))
-  355:     on_strata = main_conv or not qwen4_family.uses_standalone_host(build or qwen4_family.build_of_file(qwen4_family.model_arg(args)), be, **_route(renv))        # the program `strata` (the GGUF builds, Mac tiers, and CUDA/HIP/SYCL main-route tiers): `--vision` is a bare switch there and the reader is the config's "vision" section
-  356:     if on_strata and "--vision" in args:
-  357:         args = bare_vision(args)                                          # an older Load wrote `--vision <Vision.strata>` (issue 7905): the engine would stop at "unknown argument"
-  358:     if on_strata and STALE_VRAM_RESERVE_FLAG in args:
-  359:         # strata-q4-lite's `--vram-reserve MB` (the app's "Leave room for my work" sent it from 0.2.28; the one-time move carries it as a hand-set option): the main `strata` takes only
-  360:         # `--vram-reserve-mib` and would end the start with "unknown argument".  Leave room frees no VRAM (owner rule, 2026-12-17), so it is left out, said once.
-  361:         args = _without(args, (STALE_VRAM_RESERVE_FLAG,))
-  362:         if announce:
-  363:             print(f"[strata] Qwen4-35B-A3B: {STALE_VRAM_RESERVE_NOTE}", flush=True)
-  364:     if on_strata and STALE_MAX_CTX_FLAG in args:
-  365:         # strata-q4-lite's `--max-ctx N` (a hand-written config, a custom build's old preview): the main `strata` takes `--max-context N` and ends the start with "unknown argument" (QA0234 GHV-N-9766)
-  366:         if "--max-context" in args:
-  367:             args = _without(args, (STALE_MAX_CTX_FLAG,))
-  368:         else:
-  369:             args = [("--max-context" if a == STALE_MAX_CTX_FLAG else a) for a in args]
-  370:     if on_strata and has_vision_block(cfg) and mmproj_gone(cfg):        # the picture file is gone (deleted, moved): the model starts without the picture reader
-  371:         if announce:
-  372:             print(f"[strata] Qwen4-35B-A3B: {MISSING_MMPROJ_NOTE}", flush=True)
-  373:         args = _without(args, ("--vision", "--vision-device", "--vision-max-pixels"))
-  374:         cfg = {**cfg, "vision": None}
-  375:     block = on_strata and has_vision_block(cfg)                           # a valid reader (exe + mmproj) keeps the switch whatever the quant is called (Q8_0, a custom name); the engine's own answer below still decides
-  376:     if "--vision" in args and ((not (main_conv or qwen4_family.vision_ready(qwen4_family.build_of_model_name(cfg.get("model_name")), be, **_route(renv))) and not block) or (info is not None and info.get("images") != "1")):          # a .strata build: the engine takes no --vision yet (it would exit 2); an engine that cannot be asked (the Metal `strata` has no --info: probe gives None) keeps it
-  377:         args = _without(args, ("--vision", "--vision-device", "--vision-max-pixels"))
-  378:         if announce:
-  379:             print(f"[strata] {NO_IMAGES_NOTE}", flush=True)
-  380:     if announce:
-  381:         for path in qwen4_family.required_files_missing(args):          # what the model cannot start without: said plainly (the engine would only say "cannot open")
-  382:             print(f"[strata] Qwen4-35B-A3B: {MISSING_REQUIRED_NOTE.format(Path(path).name)}", flush=True)
-  383:     mtp = cfg.get(qwen4_family.MTP_CONFIG_KEY)
-  384:     df2_active = any(args[i] == "--draft" and i + 1 < len(args) and args[i + 1] == "dflash2" for i in range(len(args)))
-  385:     if not mtp and main_conv and not draft_layer_off(cfg) and not df2_active and "--pack" in args[:-1]:
-  386:         # #10362: recover existing main/<tier>/mtp/rt runtime on disk if an upgraded/Docker config omitted qwen4_mtp
-  387:         cand = Path(str(args[args.index("--pack") + 1])).parent / "mtp" / "rt"
-  388:         if cand.is_dir() and qwen4_family.mtp_files_missing(cand, main=True) is None:
-  389:             mtp = str(cand)
-  390:     if draft_layer_off(cfg):                                            # the draft layer is OFF (the app's switch "mtp": false, or the mode word): authoritative over a sidecar key or flags an earlier On left behind
-  391:         mtp = None
-  392:         if df2_active:
-  393:             from strata_control import drafting
-  394:             args = _without(drafting.strip_draft_flags(args), ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
-  395:             df2_active = False
-  396:         elif any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
-  397:             args = _without(args, ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
-  398:     if df2_active:
-  399:         mtp = None
-  400:     if mtp and str(cfg.get(qwen4_family.MTP_MODE_KEY) or "auto").lower() != "off":
-  401:         gone = qwen4_family.mtp_files_missing(mtp, gguf=qwen4_family.is_gguf_build(build), metal=metal or be == "metal", main=main_conv)       # the Metal engine reads mtp-q2_0.gguf beside the runtime folder; main-route tiers read <rt>/{dense.bin,dense.txt,experts.txt} + strata_file
-  402:         if gone:                                                        # a derived file setup marked done is not there any more (deleted, cleaned, moved): the optional layer is left out, the model starts
-  403:             if announce:
-  404:                 print(f"[strata] Qwen4-35B-A3B: {MAC_NO_DRAFT_NOTE if be == 'metal' else MISSING_MTP_NOTE}", flush=True)
-  405:             mtp = None
-  406:             if any(f in args for f in ("--mtp", "--spec-min-p", "--batch-mtp")):
-  407:                 args = _without(args, ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p", "--batch-mtp")) + qwen4_family.GGUF_PLAIN_SPEC
-  408:     if mtp and not main_conv and not qwen4_family.mtp_ready(build, be, **_route(renv)):                    # a .strata build on the standalone host: the engine takes no --mtp yet (it would exit 2): the key is ignored
-  409:         if announce:
-  410:             print(f"[strata] Qwen4-35B-A3B: {qwen4_family.STRATA_COMING_NOTE}", flush=True)
-  411:         mtp = None
-  412:     loop_file = cfg.get(qwen4_family.LOOP_CONFIG_KEY)
-  413:     main_env_override = {qwen4_family.QWEN4_ON_MAIN_ENV: "1"} if main_conv else renv
-  414:     if qwen4_family.loop_drops_mtp(build, be, loop_file and Path(str(loop_file)).is_file() and loop_file, env=main_env_override):       # the GGUF build's / main-route Loop is on: no --mtp
-  415:         had = "--mtp" in args or bool(mtp) or df2_active
-  416:         if df2_active:
-  417:             from strata_control import drafting
-  418:             args = drafting.strip_draft_flags(args)
-  419:             df2_active = False
-  420:             if announce:
-  421:                 drafting.remember_note(drafting.NOT_HERE)
-  422:         args = _without(args, ("--mtp", "--spec", "--spec-long-ctx", "--spec-min-p")) + qwen4_family.GGUF_PLAIN_SPEC
-  423:         mtp = None
-  424:         if had and announce:
-  425:             print(f"[strata] Qwen4-35B-A3B: {qwen4_family.LOOP_MTP_NOTE}", flush=True)
-  426:     if mtp and str(cfg.get(qwen4_family.MTP_MODE_KEY) or "auto").lower() != "off":
-  427:         if info is not None and str(info.get("mtp", "1")) == "0":
-  428:             if announce:
-  429:                 print(f"[strata] {NO_MTP_NOTE}", flush=True)
-  430:         else:
-  431:             gguf = qwen4_family.is_gguf_build(build)
-  432:             if gguf or main_conv:                                       # the plain start has --spec 2 (a native pack needs >= 2); with the drafter replace it cleanly without duplicating --spec
-  433:                 args = _without(args, ("--spec", "--spec-long-ctx", "--spec-min-p"))
-  434:             spec_k = cfg.get(qwen4_family.MTP_SPEC_CONFIG_KEY)                      # the K the launcher / setup chose for this card (default 3 for GGUF, 2 for main-route tiers)
-  435:             if main_conv and spec_k == 2:
-  436:                 spec_k = None                                                       # setup writes 2 into every main-route config (the old default): the main route's own depth rule decides (MAIN_SPEC_DEEP)
-  437:             if gguf:
-  438:                 from strata_control import user_args
-  439:                 # Only an explicit depth overrides the sidecar. The generated plain --spec 2 is not a choice.
-  440:                 for group in user_args.groups(user_args.capture(cfg)):
-  441:                     if group[0] == "--spec" and len(group) == 2 and group[1].isdecimal():
-  442:                         spec_k = int(group[1])
-  443:             min_p = cfg.get(qwen4_family.MTP_MIN_P_CONFIG_KEY)                      # the config's --spec-min-p (gguf_spec_args falls back to 0.5 unless it is a number in [0, 1])
-  444:             mtp_q4 = cfg.get(qwen4_family.MTP_Q4_CONFIG_KEY)                        # the config's --mtp-q4 word (head | proj | all), if any
-  445:             resolved_exe = _resolve_exe_path(exe, cfg) if main_conv else None
-  446:             main_deep = (qwen4_family.main_spec_deep_backend(be, archs=engine_card_archs(cfg) if be == "hip" else None, exe=resolved_exe)
-  447:                          if resolved_exe else qwen4_family.main_spec_deep_backend(be, archs=engine_card_archs(cfg) if be == "hip" else None)) if main_conv else None
-  448:             args += qwen4_family.mtp_engine_args(mtp, cfg.get(qwen4_family.MTP_MODE_KEY) or "auto", gguf=gguf, spec_k=spec_k if isinstance(spec_k, int) and not isinstance(spec_k, bool) else None, metal=metal,
-  449:                                                  mac_gguf=bool(gguf) and be == "metal", sycl=bool(gguf) and be == "sycl", main=main_conv,
-  450:                                                  min_p=min_p if isinstance(min_p, (int, float)) and not isinstance(min_p, bool) else None, mtp_q4=mtp_q4 if isinstance(mtp_q4, str) else None,
-  451:                                                  main_deep=main_deep)
-  452:             # Generic drafting can be off while the Qwen4 GGUF sidecar is on (#8700).
-  453:             if gguf and "--batch-mtp" not in args:
-  454:                 from strata_control import user_args
-  455:                 if "--batch-mtp" in user_args.capture(cfg):
-  456:                     args.append("--batch-mtp")
-  457:             for flag in ("--mtp-q4", "--mtp-hnorm"):                                    # a person's own value of either (user_args, an earlier config) stays: no second copy of the Intel pair
-  458:                 if args.count(flag) > 1:
-  459:                     i = len(args) - 1 - args[::-1].index(flag)
-  460:                     del args[i:i + 2]
-  461:             if "--mtp-draft-vocab" not in args:
-  462:                 from strata_control import drafting                                 # the drafter's token subset, named by the config (qwen4_draft_vocab) or resolved as a DFlash2 start resolves it
-  463:                 choice = cfg.get(qwen4_family.MTP_DRAFT_VOCAB_CONFIG_KEY)          # the config's subset name (en | latin | cjk | ...), if any
-  464:                 vocab = drafting.shipped_vocab(choice) if isinstance(choice, str) and choice in drafting.VOCAB_FILES else None
-  465:                 if vocab is not None and vocab.is_file():                           # the shipped subset the config names
-  466:                     args += ["--mtp-draft-vocab", str(vocab)]
-  467:                 elif "--mtp-q4" in args and args[args.index("--mtp-q4") + 1] in ("head", "all"):
-  468:                     vocab = drafting.vocab_path(args)                               # the subset the Q4_0 head reads: the same resolution a DFlash2 start uses
-  469:                     if vocab is not None:
-  470:                         args += ["--mtp-draft-vocab", str(vocab)]
-  471:             from serve import kqp_default
-  472:             if had_batch_mtp and "--batch-mtp" not in args and kqp_default.batch_mtp_keep(cfg, args):   # 0.2.34 X4: parallel 2 or more with STRATA_KQP_PARALLEL (the person's, any place they set it); a single chat never goes through the batch code (serve/kqp_default.py)
-  473:                 args.append("--batch-mtp")
-  474:     loop = cfg.get(qwen4_family.LOOP_CONFIG_KEY)
-  475:     backend = cfg.get("backend") or "cuda"
+PS C:\Users\sky12> & $Py "$Tools\quantscope.py" --help
+usage: quantscope.py [-h] [--all] source [variant]
 
-========== E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py [1425-1550] ==========
- 1425: ENGINE_LOOP_FLAGS = (ENGINE_FILE_FLAGS["loop"], ENGINE_LOOP_STEPS_FLAG, ENGINE_LOOP_CODA_FLAG, ENGINE_LOOP_DIRECT_FLAG)   # every Loop flag: stripped together when Loop is off
- 1426: ENGINE_FLAGS_VERIFIED = True          # ENGINE_FILE_FLAGS is the table of the GGUF build on the qwen4exp engine (Q4-GGUF ran the real model with it); the .strata builds have STRATA_BUILD_FLAGS below
- 1427: #: THE command line of the standalone strata-q4-lite engine, for the SOURCE "strata" (the Compact / Balanced / Ultra .strata builds): Q4-CORE's CORE-API.md section 0 (2026-12-04).  The engine
- 1428: #: rejects any flag it does not know with exit 2, so a flag is written ONLY when STRATA_BUILD_FLAG_READY says the engine takes it.  The GGUF build (UD-Q4_K_XL) runs on the qwen4exp engine and
- 1429: #: keeps ENGINE_FILE_FLAGS above (--native, --ctx is --max-context there).
- 1430: STRATA_BUILD_FLAGS = {"model": "--model", "ple": "--ple-gguf", "ctx": "--max-ctx", "device": "--device", "mtp": "--mtp", "spec": "--spec", "vision": "--vision", "loop": ENGINE_FILE_FLAGS["loop"], "loop_passes": ENGINE_LOOP_STEPS_FLAG, "parallel": "--parallel"}
- 1431: #: which flags the strata-q4-lite engine takes today (CORE-API.md section 0): flip each to True when CORE-API.md / `strata-q4-lite --version` says it is there.  mtp (+ --spec K): the MTP worker, ETA
- 1432: #: 11:30; vision: after text + Loop; loop: Q4-LOOP's strata spelling `--loop 2 --loop-file PATH`; serve: the engine's `--serve` (SHIP worker), without which a strata build cannot be started by Strata.
- 1433: STRATA_BUILD_FLAG_READY = {"model": True, "ple": True, "ctx": True, "device": True, "mtp": True, "vision": False, "loop": True, "serve": True, "parallel": False}
- 1434: #: what a .strata tier takes on a Mac (Metal): converted at install and run on `strata` (qwen4exp), so the draft layer (`--mtp <rt> --spec 2`) and pictures (Vision.strata converted to the mmproj, the Metal
- 1435: #: tower) work today; Loop is coming (LOOP_READY).  ONE table, mirrored in app/host/server/qwen4.mjs and src/lib/qwen4.ts (the host test parses this dict and pins the three).
- 1436: STRATA_METAL_READY = {"mtp": True, "vision": True, "loop": True}
- 1437: STRATA_SPEC_ARGS = ["--spec", "2"]            # with --mtp <MTP.strata> on a strata build: K = 2, what the lanes measured (Q4-CORE #53/#56: A6000 Compact 1.35x, R9700 1.59x, 3060 1.08-1.12x); the engine raises the VRAM reserve to 1000 MiB by itself
- 1438: STRATA_LOOP_ALIASES = ("--loop", "--loop-file")  # the engine's own short spelling (`--loop 2 --loop-file F`): accepted by it, never written by us, but stripped like the rest
- 1439: ALL_LOOP_FLAGS = ENGINE_LOOP_FLAGS + STRATA_LOOP_ALIASES        # every Loop flag of either spelling: stripped together when Loop is off or not ready
- 1440: 
- 1441: 
- 1442: 
- 1443: #: THE flags of `strata-q4-lite --serve` (SHIP, GATE-Q4-SERVE; any other flag exits 2): {flag: values taken}.  Aliases the engine accepts: --native = --model, --max-context = --max-ctx, --gpu = --device.
- 1444: STRATA_DFLASH2_FLAGS = ("--draft", "--draft-model", "--draft-fallback", "--draft-tap", "--draft-conf", "--draft-cap", "--mtp-draft-vocab")
- 1445: STRATA_COMING_NOTE = "Coming with the engine: the draft layer (MTP) and picture reading are not in the engine for this build yet. They stay off for now."
- 1446: 
- 1447: 
- 1448: def coming_note(build=None, backend=None) -> str:
- 1449:     """The Terminal's line for what the engine of this build does not take yet: the draft layer and picture reading (both), or only one of them (the draft layer is ready on every backend now, so on
- 1450:     CUDA and HIP only picture reading is left)."""
- 1451:     mtp, vis = mtp_ready(build, backend), vision_ready(build, backend)
- 1452:     if mtp and not vis:
- 1453:         return "Coming with the engine: picture reading is not in the engine for this build yet. It stays off for now."
- 1454:     if vis and not mtp:
- 1455:         return "Coming with the engine: the draft layer (MTP) is not in the engine for this build yet. It stays off for now."
- 1456:     return STRATA_COMING_NOTE
- 1457: 
- 1458: 
- 1459: METAL_COMING_NOTE = "Picture reading is off for this build on this Mac: the tool that prepares it is not in this Strata, or it did not finish. Everything else works."
- 1460: 
- 1461: 
- 1462: #: Drafting (MTP), Loop and Read pictures for a .strata tier on Intel Arc, as the HOST mirrors it (QWEN4_STRATA_SYCL_READY; the host test pins them).  ONE ENGINE (owner, 2026-12-14): a tier on Intel runs on the main
- 1463: #: `strata` (no SYCL q4-lite is packaged), whose answers are the ones that count: the draft layer yes, Loop no (LOOP_READY has no sycl row), pictures yes with a package that holds the CPU reader (main_route_reads_pictures,
- 1464: #: the word `strata_vision`).  Only a saved config that still names the retired SYCL strata-q4-lite port reads this table in Python.
- 1465: STRATA_SYCL_READY = {"mtp": True, "vision": True, "loop": False}
- 1466: INTEL_TIER_NOTE = "Slower prompt reading on Intel for now."
- 1467: 
- 1468: #: Which Intel Arc cards get the .strata tiers (0.2.32).  A tier on Intel runs on the main `strata`'s Q4S path. That path was built and checked on Battlemage only: the
- 1469: #: Arc Pro B70 (bmg-g31) runs it, and the Windows SYCL package holds GPU code for bmg-g31 alone (no SPIR-V fallback).  The Linux package is JIT from SPIR-V, so it can start on an
- 1470: #: Arc A-series (Alchemist, acm-g10 / acm-g11), but nobody has run a tier there. Those cards have no FP64 units: ocloc cannot even build the engine's double kernels for them
- 1471: #: ahead of time. 0.2.31 offered the tiers only where the SYCL port was built for the card (bmg-g31).  So a PC whose Intel cards are known
- 1472: #: and none is a Battlemage one is not offered the tiers; it keeps the UD GGUF builds (UD-Q4_K_XL is the recommendation on Intel anyway).  A card list that cannot be read
- 1473: #: keeps the offer (the install then decides, as before).
- 1474: INTEL_TIER_ARCH_PREFIX = "bmg-"
- 1475: INTEL_TIER_CARD_NOTE = ("The Compact, Balanced and Ultra builds need an Intel Arc B-series card; this PC's {card} runs the UD builds "
- 1476:                         "(UD-Q4_K_XL is the one to choose).")
- 1477: 
- 1478: 
- 1479: def intel_card_archs() -> list:
- 1480:     """The architecture tokens of this PC's Intel cards (intel_app: Windows from the display adapters, Linux from /sys/class/drm), [] when none can be read.  Tests patch this."""
- 1481:     try:
- 1482:         from strata_control import intel_app
- 1483:         return intel_app.windows_intel_archs() if sys.platform.startswith("win") else intel_app.linux_intel_archs()
- 1484:     except Exception:                                          # noqa: BLE001
- 1485:         return []
- 1486: 
- 1487: 
- 1488: def intel_tier_hidden(backend=None, archs=None) -> str | None:
- 1489:     """Why the .strata tiers are not offered on this PC's Intel Arc card, one plain sentence, or None (offered; also for every other backend and when the card list cannot be read)."""
- 1490:     if str(backend or "").lower() != "sycl":
- 1491:         return None
- 1492:     found = list(intel_card_archs() if archs is None else archs)
- 1493:     if not found or any(str(a).startswith(INTEL_TIER_ARCH_PREFIX) for a in found):
- 1494:         return None
- 1495:     card = "Intel Arc A-series card" if any(str(a).startswith("acm-") for a in found) else "Intel graphics"
- 1496:     return INTEL_TIER_CARD_NOTE.format(card=card)
- 1497: 
- 1498: 
- 1499: #: The flags the Intel Arc .strata port does not take (L32-SYCL, B70: no --serve, no --parallel / --kv / --ram-reserve-mib / --vram-reserve; an unknown option ends the start): never passed for a tier on sycl, whoever wrote them.
- 1500: INTEL_TIER_WITHHELD_FLAGS = ("--kv", "--vram-reserve", "--parallel", "--batch", "--slots", "--ram-reserve-mib")
- 1501: 
- 1502: 
- 1503: def sycl_tier(build, backend=None) -> bool:
- 1504:     """A .strata tier on an Intel Arc card?"""
- 1505:     return build in BUILDS and str(backend or "").lower() == "sycl"
- 1506: 
- 1507: 
- 1508: def mtp_ready(build, backend=None, *, env: dict | None = None, components=None) -> bool:
- 1509:     """Does the engine take the MTP sidecar for this build?  The GGUF build: yes (its drafter runtime); a .strata tier on a Mac: yes (the Metal drafter, `--mtp <rt> --spec 2`, Q4-METAL); a .strata
- 1510:     tier on main `strata` (CUDA / HIP / SYCL): yes (`<D>/mtp/rt` with Q4S experts); a .strata tier on the standalone host: STRATA_BUILD_FLAG_READY["mtp"] (yes since Q4-CORE's MTP work: `--mtp <MTP.strata> --spec 2`)."""
- 1511:     if uses_metal_converter(build, backend):
- 1512:         return bool(STRATA_METAL_READY["mtp"])
- 1513:     if uses_main_converter(build, backend, env=env, components=components):
- 1514:         return True
- 1515:     if sycl_tier(build, backend):
- 1516:         return bool(STRATA_SYCL_READY["mtp"])
- 1517:     return True if build in GGUF_BUILDS else bool(STRATA_BUILD_FLAG_READY["mtp"]) if build in BUILDS else False
- 1518: 
- 1519: 
- 1520: def dflash2_ready(build, backend=None, archs=None, components=None) -> bool:
- 1521:     """Is DFlash2 speculative drafting offered for this Qwen4 build on this PC?
- 1522:     Offered on NVIDIA (`cuda`, `sm_75+`) and Intel Arc (`sycl`), gated on the capability reported by the installed engine binary
- 1523:     (`strata-q4-lite --features` -> `dflash2=1` for .strata tiers; `strata` Qwen4 DF2P + `--draft-tap` for GGUF builds).
- 1524:     When no engine component is installed yet, True on NVIDIA `sm_75+` and Intel `sycl` (the install fetches the current engine)."""
- 1525:     if build not in ALL_BUILDS:
- 1526:         return False
- 1527:     from strata_control import drafting, engine_component as ec, shape_engine
- 1528:     be = str(backend or "cuda").strip().lower()
- 1529:     if not drafting.qwen4_arch_ok(be, archs):
- 1530:         return False
- 1531:     try:
- 1532:         have = shape_engine.installed(SHAPE, components)
- 1533:         if not have:
- 1534:             return True
- 1535:         program = program_for(build, be)
- 1536:         cand = ec.program_path(have[-1].exe, program)
- 1537:         if not cand.is_file():
- 1538:             return False
- 1539:         return drafting.engine_reads_qwen4_dflash2(cand)
- 1540:     except Exception:                                        # noqa: BLE001
- 1541:         return True
- 1542: 
- 1543: 
- 1544: #: 0.2.33 (owner: "make sure everyone can select DFlash2 if they want"): the Drafting menu lists DFlash2 for every Qwen4 build on every backend.
- 1545: #: Where this PC cannot run it (dflash2_ready False), the entry is shown disabled with ONE of these lines (dflash2_reason), never hidden.
- 1546: #: The lines follow the gates only (drafting.qwen4_arch_ok and the engine's capability): when a gate opens for a card class (AMD per gfx class,
- 1547: #: the Mac, older NVIDIA), dflash2_ready turns True there and the line is gone without an edit here.
- 1548: DF2_REASON_AMD = "DFlash2 isn't on this AMD card yet."
- 1549: DF2_REASON_MAC = "DFlash2 isn't on Mac yet."                    # not returned since MAC-DF2 (a Mac without it has an old engine: DF2_REASON_ENGINE); kept for the app's df28 text
- 1550: DF2_REASON_OLD_NVIDIA = "DFlash2 isn't tested on cards older than the RTX 20 series yet."
+quantscope: find the real quantization of a model without downloading it.
+
+Reads only file headers (a few MB per file, via HTTP range requests) of GGUF or safetensors
+models on ModelScope, Hugging Face, any URL, or local disk, and reports the actual storage
+type and bits per weight of every tensor group (routed experts, attention, embeddings, ...).
+File names such as "IQ4_XS" or "Q4_K_XL" are recipe labels; the header is the ground truth.
+
+Examples:
+  python quantscope.py ms:unsloth/Qwen3.8-Flash-Next-GGUF              # list variants
+  python quantscope.py ms:unsloth/Qwen3.8-Flash-Next-GGUF UD-Q4_K_XL   # one variant
+  python quantscope.py ms:unsloth/Qwen3.8-Flash-Next-GGUF --all        # compare all variants
+  python quantscope.py hf:Qwen/Qwen3-30B-A3B-GPTQ-Int4
+  python quantscope.py models/model-00001-of-00003.gguf
+
+positional arguments:
+  source      ms:owner/repo, hf:owner/repo, URL, file or directory
+  variant     variant name or glob (e.g. UD-Q4_K_XL)
+
+options:
+  -h, --help  show this help message and exit
+  --all       scan and compare every variant
+PS C:\Users\sky12>
