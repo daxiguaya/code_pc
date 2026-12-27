@@ -1,502 +1,1614 @@
-PS C:\Users\sky12> $py = "E:\AI\Applications\Strata\terminal\current\python\python.exe"
-PS C:\Users\sky12> $root = "E:\AI\Applications\Strata\terminal\0.1.96"
 PS C:\Users\sky12>
-PS C:\Users\sky12> $code = @'
->> from pathlib import Path
->>
->> root = Path(r"E:\AI\Applications\Strata\terminal\0.1.96")
->>
->> targets = [
->>     root / "strata_control" / "qwen4_family.py",
->>     root / "setup.py",
->>     root / "strata_control" / "setup_config.py",
->> ]
->>
->> keywords = [
->>     "GGUF_SPLIT_TOOL",
->>     "GGUF_TRUNK_VIEW",
->>     "GGUF_PACK_NAME",
->>     "GGUF_INSTALL_EXTRA_GB",
->>     "GGUF_FILES_EARLIER",
->>     "GGUF_QUANTS",
->>     "gguf_engine_args(",
->>     "qwen4_split_gguf.py",
->>     "iq_pack.py",
->> ]
->>
->> for path in targets:
->>     if not path.is_file():
->>         continue
->>
->>     lines = path.read_text(encoding="utf-8").splitlines()
->>     hits = []
->>
->>     for i, line in enumerate(lines):
->>         if any(k in line for k in keywords):
->>             hits.append(i)
->>
->>     if not hits:
->>         continue
->>
->>     print("\n" + "=" * 100)
->>     print(path)
->>
->>     shown = set()
->>     for i in hits:
->>         start = max(0, i - 12)
->>         end = min(len(lines), i + 22)
->>
->>         if any(n in shown for n in range(start, end)):
->>             continue
->>
->>         print(f"\n----- lines {start+1}-{end} -----")
->>         for n in range(start, end):
->>             print(f"{n+1:4}: {lines[n]}")
->>             shown.add(n)
->> '@
 PS C:\Users\sky12>
-PS C:\Users\sky12> $code | & $py -
+PS C:\Users\sky12> $Strata = "E:\AI\Applications\Strata"
+PS C:\Users\sky12> $Py = "$Strata\terminal\current\python\python.exe"
+PS C:\Users\sky12> $Setup = "$Strata\terminal\current\strata.py"
+PS C:\Users\sky12> $Server = "$Strata\terminal\0.1.96\serve\server.py"
+PS C:\Users\sky12> $Config = "$env:LOCALAPPDATA\Strata\install\strata-qwen4-35b-a3b-custom-unbound-iq4-xs.json"
+PS C:\Users\sky12>
+PS C:\Users\sky12> "`n===== Verify paths ====="
 
-====================================================================================================
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\qwen4_family.py
+===== Verify paths =====
+PS C:\Users\sky12> Test-Path $Py
+True
+PS C:\Users\sky12> Test-Path $Setup
+True
+PS C:\Users\sky12> Test-Path $Server
+True
+PS C:\Users\sky12> Test-Path $Config
+True
+PS C:\Users\sky12>
+PS C:\Users\sky12> "`n===== Server CLI options ====="
 
------ lines 301-334 -----
- 301:     offered (Q4-METAL2: UD-Q4_K_XL under about 40 GB stops with 'blk.40. has no routed experts').  False for an unknown RAM, for another backend and with the 0.1.74.1 engine."""
- 302:     if str(backend or "").lower() != "metal" or build not in GGUF_BUILDS or not ram_gb or engine_has("metal_q5_q8", components):
- 303:         return False
- 304:     try:
- 305:         files_gb = (qwen4_fit.gguf_trunk_bytes(build) + qwen4_fit.gguf_ple_bytes(build)) / 1e9
- 306:         return float(ram_gb) < files_gb + METAL_STREAM_FREE_GB
- 307:     except Exception:                                        # noqa: BLE001 - not judged: offered
- 308:         return False
- 309:
- 310:
- 311: def gsq_hidden(build, backend=None, components=None, *, public: bool | None = None) -> str | None:
- 312:     """Why a GSQ-RCO build (ISTA-DASLab's GGUFs, GSQ_BUILDS) is not offered here, one plain sentence, or None when it is (and for every other build: never hidden by this).  The engine holds the types of these files on
- 313:     NVIDIA, AMD and Intel Arc, and GSQ-RCO-IQ3_XXS / GSQ-RCO-IQ3_S on Metal too (GGUF_QUANTS[...]["backends"]); an installed engine older than ENGINE_FEATURE_MIN["gsq_rco"] has no kernels for their IQ2 downs.  The Q2_K_XL build's routed types are all covered by the same source files; a user has hardware-run it on CUDA (RTX 5070 Ti, engine 0.1.79), but it is still untested on AMD.  An unknown backend counts as NVIDIA (no backend: cuda); no engine installed
- 314:     is not judged (the install fetches the current one).  UD-Q4_K_M is not a GSQ-RCO build but is hidden here too from an app whose tables do not name it (APP_FEATURE_MIN["ud_q4_k_m"])."""
- 315:     if build == "UD-Q4_K_M" and app_too_old("ud_q4_k_m"):
- 316:         return f"UD-Q4_K_M needs Strata app {APP_FEATURE_MIN['ud_q4_k_m']} or newer"
- 317:     if build in ATOMIC_BUILDS:
- 318:         if str(backend or "cuda").lower() != "cuda":
- 319:             return "AtomicChat Uncensored GGUF builds have been validated on CUDA only."
- 320:         if app_too_old("atomic"):
- 321:             return f"{build} needs Strata app {APP_FEATURE_MIN['atomic']} or newer"
- 322:     if build not in GSQ_BUILDS:
- 323:         return None
- 324:     be = str(backend or "cuda").lower()
- 325:     if build in KQ_BUILDS and not (KQ_PUBLIC if public is None else public):      # the kquants' repo is private until its makers publish it: never offered (setup takes them only from files on the disk: public=True judges the rest)
- 326:         return f"{GGUF_QUANTS[build]['title']}: {KQ_NOT_PUBLIC}"
- 327:     if be not in kq_backends(build, components):
- 328:         return f"{GGUF_QUANTS[build]['title']} is not offered on {_BACKEND_WORDS.get(be, be)}: its engine has no kernels for these files' expert types yet"
- 329:     if app_too_old("gsq_rco"):                               # the 0.2.28 app: Terminal only (APP_FEATURE_MIN)
- 330:         return f"GSQ-RCO builds need Strata app {APP_FEATURE_MIN['gsq_rco']} or newer"
- 331:     if build in KQ_BUILDS and app_too_old("gsq_kq"):                            # ISTA-DASLab's kquants: in the app's tables from 0.2.32, the Terminal has them with Control
- 332:         return f"{GGUF_QUANTS[build]['title']} needs Strata app {APP_FEATURE_MIN['gsq_kq']} or newer"
- 333:     if build in ABL_BUILDS and app_too_old("gsq_abl"):                          # SC117's abliterated builds (#9579): in the app's tables from 0.2.31, the Terminal has them with Control
- 334:         return f"{GGUF_QUANTS[build]['title']} needs Strata app {APP_FEATURE_MIN['gsq_abl']} or newer"
+===== Server CLI options =====
+PS C:\Users\sky12> & $Py $Server --help 2>&1 | Select-String -Pattern "draft|mtp|spec|config"
 
------ lines 366-399 -----
- 366:         version = installed_engine_version(components)
- 367:         from strata_control import engine_component as ec
- 368:         if version and ec._version_key(version) < ec._version_key(need):
- 369:             return ENGINE_TOO_OLD.format(need=need)
- 370:     except Exception:                                        # noqa: BLE001 - not judged: offered
- 371:         pass
- 372:     return None
- 373:
- 374:
- 375: def kq_backends(build, components=None) -> tuple:
- 376:     """The backends a GSQ-RCO build is offered on: its row's "backends"; a kquants build keeps "metal" only while a Mac engine version is named for them (ENGINE_FEATURE_MIN["metal_kquants"]; None = never
- 377:     on a Mac).  An installed engine older than that version is judged by gsq_engine_too_old (one line: update Strata), not here."""
- 378:     row = GGUF_QUANTS.get(build, {})
- 379:     out = tuple(row.get("backends") or ("cuda", "hip", "sycl", "metal"))
- 380:     if build in KQ_BUILDS and "metal" in out and not ENGINE_FEATURE_MIN.get("metal_kquants"):
- 381:         out = tuple(b for b in out if b != "metal")
- 382:     return out
- 383:
- 384:
- 385: def offered_builds(backend=None, components=None, ram_gb=None, *, env: dict | None = None) -> tuple:
- 386:     """The builds this backend's engine can run, in the order the lists show them: the .strata tiers whose program the package holds, then the UD GGUF builds (their program, `strata`, is in every package)."""
- 387:     ggufs = tuple(g for g in GGUF_BUILDS if not gsq_hidden(g, backend, components))          # the GSQ-RCO builds: only where the engine's kernels take their types
- 388:     if str(backend or "").lower() == "metal" and not engine_has("metal_q5_q8", components):
- 389:         ggufs = tuple(g for g in ggufs if g not in METAL_NEW_ENGINE_QUANTS and not metal_ud_hidden(g, backend, ram_gb, components))          # the released Metal engine: Q8_K_XL gives NaN, Q5 / Q6 and a quant that streams stop (0.1.74.1 fixes both)
- 390:     tiers = tuple(b for b in BUILDS if package_has_program(program_for(b, backend, env=env, components=components), backend, components))
- 391:     if str(backend or "").lower() == "sycl":
- 392:         if intel_tier_hidden(backend):
- 393:             tiers = ()                                         # an Intel card the tiers were never run on (Arc A-series): the UD builds only (intel_tier_hidden says why)
- 394:         return ggufs + tiers                                   # Intel Arc: the UD builds come first (recommended), the tiers follow as options
- 395:     return tiers + ggufs
- 396:
- 397:
- 398: def default_build_for(backend=None, components=None) -> str:
- 399:     """The build a list opens on and a setup without --model takes: Compact where the .strata tiers run, UD-Q4_K_XL where only the GGUF builds do; on Intel Arc UD-Q4_K_XL ALWAYS (the tiers there are an option:
+usage: server.py [-h] [--engine {mock,strata}] [--config CONFIG] [--host HOST]
+                 [--opencc CONFIG] [--no-api-key] [--mcp-config MCP_CONFIG]
+    python -m serve.server --engine strata --config strata.json --port 8080   (the real engine, resident)
+Image generation (optional, when the config has an "images" section): POST /v1/images/generations (OpenAI's shape,
+Tools from MCP servers (serve/mcp.py, `"mcp_servers"` in the config or --mcp-config) are offered only to requests that
+Images (optional, when the config has a "vision" entry): OpenAI image_url parts and Anthropic image blocks (base64
+  --config CONFIG       strata engine config (JSON: exe, args, cwd, tokenizer,
+                        also "host" in the config
+                        changing the saved config
+                        changing the saved config
+                        config)
+                        in the config). A prompt that alone does not fit is
+  --opencc CONFIG       opt-in Simplified<->Traditional Chinese streaming
+                        s2t, s2hk, tw2s, ...) or a path to a .json config;
+                        also "opencc" in the run config, $STRATA_OPENCC, or
+                        "none" in the config). Warns once, never refuses
+  --mcp-config MCP_CONFIG
+                        use their tools (also "mcp_servers" in the config)
+                        "api_monitor": true in the config; off by default)
+                        or an alias (also "strict_model": true in the config
+                        "any_model": true in the config or
+                        again (also "idle_unload_s" in the config; default:
+                        config; default: always load)
+                        in the config, a string or a list)
+                        "slot_save_path" in the config)
+                        config: a number, or [{"gpus": [0, 1]}, {"gpus": [2,
+                        "split_serve" in the config: {"prefill_gpu": 0,
+                        true in the config)
 
------ lines 887-920 -----
- 887:             n = None
- 888:         if n is None:
- 889:             n = mac_build_bytes(build)
- 890:     if not n:
- 891:         return None
- 892:     return n / 1e9 + (qwen4_fit.MTP_BYTES / 1e9 if "--mtp" in a else 0.0)
- 893:
- 894:
- 895: def mac_build_bytes(build) -> int | None:
- 896:     """The bytes a build keeps in a Mac's memory (the pinned sizes): a .strata tier = its experts + the converted dense GGUF (metal_pool_gib without its K/V and work memory), a GGUF quant = its trunk view; None for an unknown build."""
- 897:     if build in BUILDS:
- 898:         return qwen4_fit.BUILD_BYTES[build] - qwen4_fit.STRATA_TRUNK_BYTES + qwen4_fit.METAL_DENSE_BYTES[build]
- 899:     if build in GGUF_QUANTS:
- 900:         return GGUF_QUANTS[build].get("trunk_view") or GGUF_QUANTS[build]["shard1"][1]
- 901:     return None
- 902:
- 903:
- 904: def metal_parallel_offered(build=None, *, env: dict | None = None, components=None) -> bool:
- 905:     """Is the Parallel choice offered for this build on a Mac?  The same gate as the Control's default (kqp_metal_engine_ready: engine 0.1.84 or newer AND verify_max_t >= 64), the person's STRATA_KQP_METAL=0 (the environment) turns it off."""
- 906:     if build not in ALL_BUILDS:
- 907:         return False
- 908:     value = kqp_metal_person_value(None, env)
- 909:     if value is not None and value.strip().lower() in KQP_METAL_OFF_WORDS:
- 910:         return False
- 911:     return kqp_metal_engine_ready(components)
- 912:
- 913:
- 914: def metal_parallel_cap(build, ram_gb, ctx=None, kv=None) -> int:
- 915:     """The requests a Mac holds with this build at this context (qwen4_fit.mac_slots_max, 1 to 64); 1 when the memory or the build is not known."""
- 916:     return qwen4_fit.mac_slots_max(ram_gb, (mac_build_bytes(build) or 0) / 1e9, ctx, kv or KV_DEFAULT["gguf"]) or 1
- 917:
- 918:
- 919: def metal_parallel_choices(build, ram_gb, ctx=None, kv=None) -> list[int]:
- 920:     """The Parallel menu of a Mac: PARALLEL_CHOICES up to what its memory holds (metal_parallel_cap); [1] when that is one."""
 
------ lines 1721-1754 -----
-1721:     "GSQ-RCO-Q3_K": "ISTA-DASLab's GSQ-RCO K-quant Q3_K GGUF of the model, 3.5 bits per weight (community-supported): a balance of size and quality for 16 to 24 GB cards; has its own draft layer; prepared for the engine at install",
-1722:     "GSQ-RCO-Q3_K_XL": "ISTA-DASLab's GSQ-RCO K-quant Q3_K_XL GGUF of the model, 4.0 bits per weight (community-supported): higher quality, for 24 GB cards; has its own draft layer; prepared for the engine at install",
-1723:     "GSQ-RCO-Q4_K_S": "ISTA-DASLab's GSQ-RCO K-quant Q4_K_S GGUF of the model, 4.5 bits per weight (community-supported): the best quality of their builds, for 24 GB cards or more; has its own draft layer; prepared for the engine at install",
-1724:     "GSQ-RCO-Q4_K_S-abliterated": "Abiray's abliterated (uncensored) GSQ-RCO K-quant Q4_K_S GGUF of the model, 4.5 bits per weight (community-made): ISTA's Q4_K_S with fewer refusals; has its own draft layer; prepared for the engine at install",
-1725:     "Compact": "the smallest build: for a 12 to 16 GB graphics card, or a Mac or PC with limited memory",
-1726:     "Balanced": "the middle build: for a 24 GB graphics card",
-1727:     "Ultra": "the best quality: for a card of 32 GB or more",
-1728: }
-1729:
-1730: # ---- the fourth build: Unsloth's UD-Q4_K_XL GGUF (owner, 2026-12-04), run by the SAME strata-q4-lite engine through community PR #7774's path ----
-1731: #: ALL VALUES HERE ARE PROVISIONAL until lane Q4-GGUF sends the exact repo, revision, sizes and sha256 (a size or sha of None = not pinned yet: any size is taken, nothing is verified by hash).
-1732: #: ONE table.  The files: the model in two shards (shard 2 holds the PLE table, per_layer_token_embd 11.5 GB IQ4_NL, which the engine reads with --ple-gguf), the MTP sidecar
-1733: #: MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf (setup builds the engine's rt file from it with tools/mtp_qwen4_rt.py) and mmproj-BF16.gguf for pictures.  Install runs tools/qwen4_split_gguf.py (it writes a
-1734: #: 40-block trunk view, trunk40.gguf) and then iq_pack.  Engine argv: --native trunk40.gguf --native-dense-gguf trunk40.gguf --ple-gguf <shard 2>, plus --mtp <rt> --spec 4.
-1735: GGUF_BUILDS = ("UD-Q4_K_XL", "UD-IQ4_XS", "UD-IQ3_XXS", "UD-Q5_K_XL", "UD-Q6_K_XL", "UD-Q8_K_XL", "UD-Q4_K_M", "GSQ-RCO-IQ2_S", "GSQ-RCO-Q2_K_XL", "GSQ-RCO-IQ3_XXS", "GSQ-RCO-IQ3_S",
-1736:                "GSQ-RCO-IQ3_XXS-abliterated", "GSQ-RCO-IQ2_S-abliterated",
-1737:                "UkisAI-GSQ-RCO-IQ2_S", "UkisAI-GSQ-RCO-Q2_K_XL", "UkisAI-GSQ-RCO-IQ3_XXS", "UkisAI-GSQ-RCO-IQ3_S",
-1738:                "GSQ-RCO-Q3_K_XXS", "GSQ-RCO-Q3_K", "GSQ-RCO-Q3_K_XL", "GSQ-RCO-Q4_K_S",
-1739:                "AD-Uncensored-IQ2_XXS", "AD-Uncensored-IQ2_XS", "AD-Uncensored-IQ3_S", "AD-Uncensored-IQ4_XS", "AD-Uncensored-Q4_K_M", "AD-Uncensored-Q5_K_M", "AD-Uncensored-Q6_K", "AD-Uncensored-Q8_0",
-1740:                "GSQ-RCO-Q4_K_S-abliterated")      # Unsloth's seven quants, then ISTA-DASLab's four Dec-7 GSQ-RCO GGUFs, then SC117's two abliterated ones (ABL_BUILDS), UkisAI's four Swift builds (UKIS_BUILDS), ISTA-DASLab's four K-quant builds (KQ_BUILDS), AtomicChat's eight uncensored builds (ATOMIC_BUILDS), and Abiray's uncensored Q4_K_S (ABIRAY_BUILDS); the first is the default pick
-1741: #: 0.1.76 (lane ISTA + Intel SYCL): ISTA-DASLab's Dec-7 GSQ-RCO GGUFs, appended after the six: their own repo (revision 57c1c9fe6aeb68330d48cbe970f17e514896ba88, the files with Qwen's new draft layer), the PLE table of Unsloth's Q8_0 shard (same bytes as ISTA's
-1742: #: ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf), the updated Dec-7 MTP draft layer is block blk.40 inside the file.  Offered on NVIDIA, AMD and Intel Arc (SYCL) with an engine >= ENGINE_FEATURE_MIN["gsq_rco"].
-1743: ATOMIC_BUILDS = tuple(g for g in GGUF_BUILDS if g.startswith("AD-Uncensored-"))
-1744: #: Abiray's abliterated GSQ-RCO K-quant GGUFs (#10494, Abiray/Qwen4-35B-A3B-GSQ-RCO-Uncensored-abliterated-GGUF, Apache-2.0): ISTA's Q4_K_S 911-tensor layout with 78 middle-layer writers abliterated, Dec-7 blk.40 in-file, and Unsloth's Q8_0 PLE shard 2. Opt-in only.
-1745: ABIRAY_BUILDS = ("GSQ-RCO-Q4_K_S-abliterated",)
-1746: GSQ_BUILDS = tuple(g for g in GGUF_BUILDS if "GSQ-RCO-" in g)                                  # the GSQ-RCO builds (ISTA's four, SC117's two abliterated, UkisAI's four Swift, ISTA's four K-quants, Abiray's uncensored Q4_K_S)
-1747: #: SC117's abliterated GSQ-RCO GGUFs (SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF, Apache-2.0): ISTA's IQ3_XXS / IQ2_S shard 1 with 78 middle-layer writers (L8-L33) changed to lower refusals and every other
-1748: #: tensor, the Dec-7 draft layer blk.40 included, byte-identical to ISTA's (same size, same layout: the trunk view, the in-file drafter and the PLE table are ISTA's).  Opt-in only: never recommended by the fit rule.
-1749: ABL_BUILDS = ("GSQ-RCO-IQ3_XXS-abliterated", "GSQ-RCO-IQ2_S-abliterated")
-1750: #: UkisAI's Swift fine-tune as GSQ-RCO GGUFs (ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF, Apache-2.0), on ISTA's allocation: the same 911 tensors, types and offsets as ISTA's IQ3_XXS and IQ2_S (checked on the headers).
-1751: #: The build ids are "UkisAI-GSQ-RCO-<quant>", not "Swift-GSQ-RCO-<quant>": "swift-" is the tag of the Qwen3.8-Flash-Next Swift 1.5 family (setup.py FAMILIES["swift"], custom_models.FAMILY_TAGS, the app's short names),
-1752: #: so no build id, model id or config name of this family can ever start with a Flash-Next family tag.  The files stay named Swift-Qwen4-35B-A3B-GSQ-RCO-* as UkisAI published them.
-1753: UKIS_BUILDS = ("UkisAI-GSQ-RCO-IQ2_S", "UkisAI-GSQ-RCO-Q2_K_XL", "UkisAI-GSQ-RCO-IQ3_XXS", "UkisAI-GSQ-RCO-IQ3_S")
-1754: #: 0.2.32: ISTA-DASLab's GSQ-RCO "kquants" (K-quant expert mixes: Q2_K / Q3_K / Q4_K / IQ4_XS and Strata's own Q2_0, ggml 42), the same 911-tensor layout as the other GSQ-RCO files (blk.40 = the
+PS C:\Users\sky12>
+PS C:\Users\sky12> "`n===== Server source ====="
 
------ lines 1761-1794 -----
-1761: KQ_PUBLIC = True
-1762: KQ_NOT_PUBLIC = "this build is not published yet; it is offered once its makers publish the files"
-1763: #: The kquants' own picture reader (mmproj-Qwen4-35B-A3B-BF16.gguf in KQ_REPO): tensor-identical to the pinned Unsloth mmproj-BF16.gguf (same 334 tensors, types, offsets and data bytes; only general.name, the tags and
-1764: #: two keys differ, 96 bytes of header).  Never downloaded (the pinned Unsloth file is); accepted where the person already has it (model_scan, --gguf-dir).
-1765: KQ_MMPROJ_ALT = ("mmproj-Qwen4-35B-A3B-BF16.gguf", 902_822_048, "93d26db1c905ea7fe0635cd85ff7622c477b94dc5d6fbe3f9926a14ad123d69a")
-1766: #: Official Unsloth F16 picture reader (mmproj-F16.gguf in GGUF_REPO at GGUF_REVISION): never downloaded (mmproj-BF16.gguf is), accepted locally where present.
-1767: GGUF_MMPROJ_F16_ALT = ("mmproj-F16.gguf", 899_283_200, "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6")
-1768: GGUF_BUILD = "UD-Q4_K_XL"                                     # the default GGUF build (the old single name: every caller that names no quant means this one)
-1769: GGUF_TITLE = "UD-Q4_K_XL (Unsloth GGUF)"
-1770: ALL_BUILDS = BUILDS + GGUF_BUILDS
-1771: GGUF_REPO = "unsloth/Qwen4-35B-A3B-GGUF"                   # public Hugging Face, never re-hosted
-1772: GGUF_REVISION = "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"   # 2026-12-07 Unsloth MTP update (blk.40.* updated; blk.0..39, PLE shard 2, mmproj byte-identical to 85a51187); setup.py builds the file addresses from the repo, this revision and the path
-1773: #: THE per-quant table (all six Unsloth rows at GGUF_REVISION 252c8a4e; earlier 2026-12-04 85a51187 shard 1 hashes are accepted in GGUF_FILES_EARLIER without re-downloading).  Only shard 1 differs per quant: (local name, bytes, sha256 = the HF LFS oid, checked after the download).  `trunk_view` is the
-1774: #: size of the prepared trunk view (qwen4_split_gguf) and `pack` the iq_pack output, `extra_gb` the disk the install writes beyond the download (trunk view + pack + the drafter runtime), `vram_min_gib` the
-1775: #: card that holds the trunk (below it the rest streams from RAM: a warning, never a block), `top1`/`kl` the golden probe against BF16.  trunk_view for UD-IQ4_XS is an ESTIMATE (not run); every other number was measured.
-1776: GGUF_QUANTS = {
-1777:     "AD-Uncensored-IQ2_XXS": {"title": "AD-Uncensored-IQ2_XXS (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ2_XXS"], "top1": None, "kl": None,
-1778:         "vram_min_gib": 14.8, "extra_gb": 14.6, "ple": "IQ4_NL", "mtp_in_file": True, "backends": ("cuda",),
-1779:         "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF", "revision": "c2fc3f679f1b67e461fb304a25985f73804dfbf5",
-1780:         "shard1": ("Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf", 11_619_170_592, "826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae1597"), "remote": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf"},
-1781:     "AD-Uncensored-IQ2_XS": {"title": "AD-Uncensored-IQ2_XS (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ2_XS"], "top1": None, "kl": None,
-1782:         "vram_min_gib": 15.8, "extra_gb": 15.7, "ple": "IQ4_NL", "mtp_in_file": True, "backends": ("cuda",),
-1783:         "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF", "revision": "c2fc3f679f1b67e461fb304a25985f73804dfbf5",
-1784:         "shard1": ("Qwen4-35B-A3B-Uncensored-AD-IQ2_XS-00001-of-00002.gguf", 12_709_689_632, "ea8aebb0039f5473b6c36191a45b71465df6c14935201aea24a77a38cac508ba"), "remote": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XS-00001-of-00002.gguf"},
-1785:     "AD-Uncensored-IQ3_S": {"title": "AD-Uncensored-IQ3_S (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ3_S"], "top1": None, "kl": None,
-1786:         "vram_min_gib": 22.2, "extra_gb": 22.6, "ple": "IQ4_NL", "mtp_in_file": True, "backends": ("cuda",),
-1787:         "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF", "revision": "c2fc3f679f1b67e461fb304a25985f73804dfbf5",
-1788:         "shard1": ("Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf", 19_568_091_424, "62aff77b4b3e26b23c6e1e50c3e9eb6f185585a4b9d5f2361789377de966d0dc"), "remote": "Qwen4-35B-A3B-Uncensored-AD-IQ3_S-00001-of-00002.gguf"},
-1789:     "AD-Uncensored-IQ4_XS": {"title": "AD-Uncensored-IQ4_XS (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-IQ4_XS"], "top1": None, "kl": None,
-1790:         "vram_min_gib": 25.1, "extra_gb": 25.6, "ple": "Q5_1", "mtp_in_file": True, "backends": ("cuda",),
-1791:         "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF", "revision": "c2fc3f679f1b67e461fb304a25985f73804dfbf5",
-1792:         "shard1": ("Qwen4-35B-A3B-Uncensored-AD-IQ4_XS-00001-of-00002.gguf", 22_629_933_344, "75b95aff33b71cbe5d90eb971aa3e98864f77eb46bb27321ff096f10f5f51135"), "remote": "Qwen4-35B-A3B-Uncensored-AD-IQ4_XS-00001-of-00002.gguf"},
-1793:     "AD-Uncensored-Q4_K_M": {"title": "AD-Uncensored-Q4_K_M (AtomicChat GGUF)", "hint": BUILD_ABOUT["AD-Uncensored-Q4_K_M"], "top1": None, "kl": None,
-1794:         "vram_min_gib": 26.8, "extra_gb": 27.5, "ple": "Q5_1", "mtp_in_file": True, "backends": ("cuda",),
+===== Server source =====
+PS C:\Users\sky12> Select-String -Path $Server -Pattern "drafting|dflash|mtp|spec" -Context 3,5
 
------ lines 1811-1844 -----
-1811:     "UD-IQ4_XS": {"title": "UD-IQ4_XS (Unsloth GGUF)", "hint": "faster, fits fully on a 24 GB card", "top1": 0.9705, "kl": 0.0207, "vram_min_gib": 20.0, "extra_gb": 23.0, "trunk_view": 20_000_000_000, "pack": 800_000_000,
-1812:                   "shard1": ("Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", 20_516_282_464, "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832")},
-1813:     "UD-IQ3_XXS": {"title": "UD-IQ3_XXS (Unsloth GGUF)", "hint": "the smallest, for 12 to 16 GB cards", "top1": 0.9644, "kl": 0.0337, "vram_min_gib": 16.0, "extra_gb": 19.5, "trunk_view": 16_728_177_792, "pack": 819_744_211,
-1814:                    "shard1": ("Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf", 17_214_963_808, "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30")},
-1815:     # 0.2.27 (Q4-UD): the Q5 / Q6 / Q8 quants.  trunk_view and pack are the sizes the install wrote (5090 box, 2026-12-04); extra_gb = trunk view + pack + about 2 GB for the drafter runtime.  top1 / kl (None = not run yet), vram_min_gib: see the notes.  An MoE: the trunk that does not fit
-1816:     # the card streams from RAM / SSD, so vram_min_gib is only the "everything on the card" floor (a hint, never a block).  `ple` names the PLE table shard of the quant (GGUF_PLE_SHARDS: it is NOT the same file in every quant).
-1817:     "UD-Q5_K_XL": {"title": "UD-Q5_K_XL (Unsloth GGUF)", "hint": "higher quality", "top1": 0.9792, "kl": 0.0128, "vram_min_gib": 31.0, "extra_gb": 30.0, "trunk_view": 27_130_969_216, "pack": 819_744_320, "ple": "Q5_1",
-1818:                    "shard1": ("Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf", 27_838_636_640, "22db74d363c3e30d1c5d6aee2a73cecbf845cb4d072119bafe2b942cd26639a3")},
-1819:     "UD-Q6_K_XL": {"title": "UD-Q6_K_XL (Unsloth GGUF)", "hint": "near-lossless", "top1": 0.9783, "kl": 0.0122, "vram_min_gib": 48.0, "extra_gb": 32.5, "trunk_view": 29_535_837_312, "pack": 819_744_331, "ple": "Q8_0",
-1820:                    "shard1": ("Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf", 30_450_999_392, "106ea147064cf7844dd3c078c294542cdf71280bb71cd9fed33a3cfebbf41f33")},
-1821:     "UD-Q8_K_XL": {"title": "UD-Q8_K_XL (Unsloth GGUF)", "hint": "the highest quality Unsloth publishes", "top1": 0.9797, "kl": 0.0120, "vram_min_gib": 60.0, "extra_gb": 44.5, "trunk_view": 38_811_802_752, "pack": 3_629_897_138, "ple": "Q8_0",
-1822:                    "shard1": ("Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf", 40_530_169_952, "30782cc438e6bf541166a1794252426276413fcb038ad1acd742ebc543011ee8")},
-1823:     # UD-Q4_K_M (#7902): the same revision (252c8a4e; its 85a51187 shard 1 is in GGUF_FILES_EARLIER); shard 2 is the IQ4_NL table of the Q2-Q4 quants (the same LFS oid as UD-Q4_K_XL's).  Experts: gate/up Q4_K 24, Q5_K 9, IQ4_XS 8 layers, down Q5_K 33, Q6_K 8
-1824:     # (tools/qwen4_intake.py: shape q4_lite, cuda / hip / sycl / metal ok).  trunk_view and pack are the sizes the install wrote (RTX 4070 12 GB, Control 0.1.78, 2026-12-08); extra_gb = trunk view + pack + about 2 GB for the drafter
-1825:     # runtime; vram_min_gib scales UD-Q4_K_XL's by the trunk size (not measured: the card is 12 GB); top1 / kl not run.
-1826:     "UD-Q4_K_M": {"title": "UD-Q4_K_M (Unsloth GGUF)", "hint": "a little smaller than UD-Q4_K_XL", "top1": None, "kl": None, "vram_min_gib": 21.0, "extra_gb": 26.0, "trunk_view": 23_070_448_768, "pack": 819_997_076,
-1827:                   "shard1": ("Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", 23_664_328_800, "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433")},
-1828:     # ISTA-DASLab's GSQ-RCO files (lane ISTA, 0.1.76; PR #8499's R9700 numbers: engine VRAM with all 10,240 experts 13.2 / 15.2 GiB without the drafter, +0.7 GiB with it).  Row keys the six UD rows do not have:
-1829:     #   repo / revision / remote  where shard 1 is (ISTA's repo, the file in its root); shard 2, the picture reader stay Unsloth's (same bytes: the Q8_0 table, mmproj-BF16)
-1830:     #   mtp_in_file               the draft layer is blk.40 of shard 1 (tools/qwen4_mtp_rt.py --experts native), no download; mtp_bytes is its runtime on the card (576 MiB)
-1831:     #   mtp_patch                 2026-12-07: ISTA-DASLab put Qwen's new draft layer into the files (revision 57c1c9fe; shard1 above is the NEW file).  The draft layer, blk.40, is the last stretch of shard 1, from "offset" to the end of the file, and nothing else changed:
-1832:     #                             a file downloaded before (SHA-256 "old_sha256") is brought to the new one by fetching only that stretch (tools/gsq_mtp_patch.py, setup.qwen4_gguf_upgrade_shard1), the whole file checked by its new SHA-256
-1833:     #   run_env                   run config "env" entries setup writes for this build only (gguf_run_env): STRATA_SPEC_COST=1 on the IQ2_S and IQ3_S rows (positive on both; mixed on IQ3_XXS: R9700 code -0.8%, 1K prompt -1.6%, 16K prompt -0.9%, so that row has none) (the cost-aware MTP window; serve/server.py applies the config's env over the process environment)
-1834:     #   split_args                extra arguments of tools/qwen4_split_gguf.py (the one-line switch for `--iq1s-as-iq1m`: [] = IQ1_S is read natively, which the CUDA and HIP engines of this tree do)
-1835:     #   backends                  where the engine takes the file's types (qwen4_intake.BACKEND_LISTS: cuda, hip and sycl (the SYCL port got the IQ2 / IQ1_S kernels of these files in 0.1.78); metal lacks IQ2_XXS/IQ2_XS/IQ2_S down and IQ1_S gate/up)
-1836:     #   ple_extra                 more PLE tables the engine reads for this build (ISTA's recommended BF16 table, 40.96 GB; Strata downloads the Q8_0 one)
-1837:     # trunk_view / pack / mtp_bytes are MEASURED on the R9700 box (lane ISTA real check, 2026-12-07: trunk views 12,899,605,824 / 15,051,128,128 B, pack 1.8 GB, drafter runtime 497 MB on disk and 545-576 MiB of VRAM); top1 / kl are not measured.
-1838:     "GSQ-RCO-IQ2_S": {"title": "GSQ-RCO-IQ2_S (ISTA-DASLab GGUF)", "hint": "ISTA-DASLab's smallest, 2.75 bits per weight, with its own draft layer", "top1": None, "kl": None, "vram_min_gib": 14.0, "extra_gb": 15.5,
-1839:                       "trunk_view": 12_899_605_824, "pack": 1_800_000_000, "ple": "Q8_0", "bpw": 2.75,
-1840:                       "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF", "revision": "57c1c9fe6aeb68330d48cbe970f17e514896ba88", "mtp_in_file": True, "mtp_bytes": 576 * 2 ** 20,
-1841:                       "split_args": [], "run_env": {"STRATA_SPEC_COST": "1"}, "backends": ("cuda", "hip", "sycl"), "ple_extra": ("BF16",), "credit": "made with GSQ and RCO at IST Austria",
-1842:                       "shard1": ("Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf", 13_386_391_840, "d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11"),
-1843:                       "remote": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
-1844:                       "mtp_patch": {"offset": 12_899_599_648, "old_sha256": "69d0b85a261668d35177ec19c25cbbc813554febd217c8245ae47c21ed9f03e3"}},
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:337:    origins_of,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:338:    parse_config_text,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:339:    read_config,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:340:    mtp_greedy_default,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:341:    request_asks_sampling,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:342:    sampling_defaults_from_config,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:343:    shared_preserve,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:344:    split_joined_args,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:345:    tool_call_recovery_setting,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:407:from strata_control import speed_switches  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:408:from strata_control import vision_reader  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:409:from strata_control import draft_layer  # noqa: E402
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:410:from strata_control import drafting  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:411:from strata_control import vram_fit  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:412:from strata_control import user_args  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:413:from strata_control import gpu_roles  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:414:from serve import ready as ready_file  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:415:from serve import owner_guard  # noqa: E402
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:613:    def __init__(self, tokenizer, script: str | list[st
+r], max_context: int = 32768, delay_s: float = 0.0,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:614:                 cycle: bool = False):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:615:        self.tok, self.max_context, self.delay = tokeni
+zer, max_context, delay_s
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:616:        end = tokenizer.encode(IM_END, parse_special=Tr
+ue)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:617:        self.scripts = [tokenizer.encode(x, parse_speci
+al=True) + end for x in ([script] if isinstance(script, str)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:618:
+                          else script)]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:619:        self.script, self.turns = self.scripts[0], 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:620:        # `cycle` picks the script by request position
+instead of advancing to the last one and staying
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:621:        # there. A harness adds requests the script aut
+hor did not plan for -- a session title, a re-ask
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:622:        # after a tool result -- and with the default b
+ehaviour one extra request shifts every later
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1030:        # from self.spawn: this engine keeps the shape
+ hint it was built with instead of losing it on the way.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1031:        inkling = bool(inkling) or getattr(self, "_sha
+pe_inkling", False)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1032:        muse = bool(muse) or getattr(self, "_shape_mus
+e", False)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1033:        # retry_args: the arguments to start again wit
+h, once, when this start ends before the engine is ready (an Auto start that picked DFlash2: mtp_retry_args)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1034:        # retry_vram_args: the same start with no draf
+ter (nodraft_retry_args), used instead when the engine ended because a card ran out of memory: swapping DFlash2 for
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1035:        # the MTP takes MORE memory from a card that i
+s already short, so that direction is never taken then
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1036:        self.spawn = (exe, list(args), cwd, log, env,
+False, cpus)   # to start it again after it died (issue #27)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1037:        # the all-cards split engine (sFNX, strata-spl
+it-N[-arch]): its GEN parser accepts fewer keys than Strata's engine (tests/split/test_split_gen_keys.py pins them)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1038:        self.split_engine = os.path.basename(str(exe))
+.startswith("strata-split")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1039:        self.hy4_engine = hy4_kind.is_hy4_exe(exe)
+ # the Hy4-Flash engine (serve/hy4_kind.py): one request at a time, no logprobs, no logit bias
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1040:        self.inkling_engine = inkling or inkling_kind.
+is_inkling_exe(exe)   # #6984: the config's arch (the model) says it too, not the exe name alone
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1191:            short_reason = None if timed_out else vram
+_fit.engine_stop_reason(start_log_text(log, log_start).splitlines())
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1192:            if short_reason and retry_vram_args and re
+try_vram_args != list(args):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1193:                # a card ran out of memory (the engine
+'s own reason is in its log): one more start with no drafter, in one quiet line
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1194:                print(f"[strata] {drafting.line('off',
+ drafting.SHORT_OF_VRAM)}: starting again without a drafter ({short_reason})", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1195:                try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1196:                    with open(log, "a", encoding="utf-
+8") as handle:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1197:                        handle.write(f"[strata] {time.
+strftime('%Y-%m-%d %H:%M:%S')} the engine ended before it was ready because a card was short of memory "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1198:                                     f"(exit code {pro
+c.returncode}); starting it again without a drafter\n")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1199:                except (OSError, TypeError):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1200:                    pass
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1201:                drafting.remember_note(drafting.SHORT_
+OF_VRAM)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1202:                StrataEngine.__init__(self, exe, retry
+_vram_args, cwd, log, env, lazy, cpus, 0, None, None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1203:                return
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1204:            if not timed_out and not short_reason and
+retry_args and retry_args != list(args):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1205:                # Auto picked DFlash2 and the engine e
+nded before it was ready (an engine that does not take one of its flags, a drafter file it cannot read...):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1206:                # one more start with the MTP, said in
+ one quiet line. The person named DFlash2 themselves: no retry, the start fails with its reason below.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1207:                print(f"[strata] {drafting.line('mtp',
+ drafting.DIDNT_START)}: starting again with the MTP", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1208:                try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1209:                    with open(log, "a", encoding="utf-
+8") as handle:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1210:                        handle.write(f"[strata] {time.
+strftime('%Y-%m-%d %H:%M:%S')} the engine ended before it was ready with the DFlash2 drafter "
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1211:                                     f"(exit code {pro
+c.returncode}); starting it again with the MTP\n")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1212:                except (OSError, TypeError):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1213:                    pass
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1214:                drafting.remember_note(drafting.DIDNT_
+START)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1215:                StrataEngine.__init__(self, exe, retry
+_args, cwd, log, env, lazy, cpus, 0, None, None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1216:                return
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1217:            why = (f"the engine did not report READY w
+ithin {ready_window:.0f} s" if timed_out else
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1218:                   "the engine exited before it was re
+ady")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1219:            if timed_out:
+  # #7060: the wait counts from the last sign of life (a new line in the log, a read from disk)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1246:        try:
+  # which drafter runs, and in plain words why not the one that was asked for
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1247:            if self.inkling_engine:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1248:                ink_log = start_log_text(log, log_star
+t)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1249:                self.info.update(inkling_kind.drafting
+_info(args, self.info, ink_log))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1250:                left_out = inkling_kind.veto_line(ink_
+log)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1251:                if left_out:
+  # the engine kept DFlash 2 out to keep the model on the card: say it where the person reads the start (Terminal, app
+log)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1252:                    print(f"[strata] {left_out}", flus
+h=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1253:            else:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1254:                self.info.update(drafting.engine_info(
+args, start_log_text(log, log_start), drafting.take_note()))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1255:        except Exception:
+  # noqa: BLE001 - a note must never stop a start
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1256:            pass
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1257:        self.ended = False
+  # READY: alive from here (restart() set it True, #344)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1258:        self.closing = False
+  # #6055: close() is ending this engine (set before its STOP)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1259:        # the engine's stdout on a thread, so a reques
+t can wait with a timeout (heartbeats, cancel checks)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1638:            self.last.update(prompt_read=int(f[14]))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1639:        if len(f) >= 16:
+    # #588 (engine 0.1.39+): routed experts read over PCIe
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1640:            self.last.update(offloaded=int(f[15]))
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1641:        if getattr(self, "nemochonk_engine", False) an
+d len(f) >= 13:     # strata-nemochonk (nc/fastmtp): `... reused hits lookups pred_drafted pred_accepted`
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1642:            self.last.update(pred_drafted=int(f[11]),
+pred_accepted=int(f[12]))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1643:        for tok in f[16:]:
+    # key=value fields after the positional ones (the prompt's
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1644:            key, eq, value = tok.partition("=")
+    # first chunk and its streamed expert blobs)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1645:            if eq and key in ("chunk", "experts_stream
+ed"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1646:                try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1790:                keys += f" seed={seed}"
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1791:            elif sampled and (seed is None or (isinsta
+nce(seed, int) and not isinstance(seed, bool) and seed <= 0)):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1792:                keys += f" seed={secrets.randbelow(0x7
+fffffff - 1) + 1}"
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1793:            predict = sampling.get("strata_predict")
+                          # a predicted output (OpenAI `prediction`): the engine's speculative decoding is greedy only,
+ so a sampled request does not carry it
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1794:            if "temperature=" not in keys and isinstan
+ce(predict, list) and predict and all(isinstance(t, int) and not isinstance(t, bool) and t >= 0 for t in predict):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1795:                keys += " predict=" + ",".join(str(t)
+for t in predict)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1796:            for p in sampling.get("strata_hy4_images")
+ or []:                  # the pictures of the request: files the engine reads, one key each, in prompt order
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1797:                keys += " image=" + nemochonk_kind.enc
+ode_path(p)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1798:            hold = sampling.get(HOLD_KEY)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1862:        # setup's calibration (tools/calibrate.py): en
+gine settings for this request only, measured without a restart
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1863:        tune = sampling.get("strata_tune")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1864:        if isinstance(tune, dict):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1865:            for k in ("pcie_frac", "spec_min_p"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1866:                v = tune.get(k)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1867:                if isinstance(v, (int, float)) and not
+ isinstance(v, bool) and 0.0 <= float(v) <= 1.0:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1868:                    keys += f" {k}={float(v)!r}"
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1869:            # a layer split's prompt chunks (--prefill
+-pipe): 0 off, 1 evened out, > 1 the rig's b/a in tokens
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:1870:            v = tune.get("prefill_pipe")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2146:                        self.last["prompt_ms"] = (self
+.last.get("prompt_ms") or 0.0) + float(value)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2147:                    except ValueError:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2148:                        pass
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2149:                elif eq and key == "drafts":
+       # drafts=<checked>:<kept>: the slot's own --batch-mtp counters (#5890)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2150:                    offered, colon, accepted = value.p
+artition(":")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2151:                    if colon and offered.isdigit() and
+ accepted.isdigit():
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2152:                        self.last["drafts_offered"] =
+(self.last.get("drafts_offered") or 0) + int(offered)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2153:                        self.last["drafts_accepted"] =
+ (self.last.get("drafts_accepted") or 0) + int(accepted)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2154:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2488:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2489:    def _may_go_solo(self, left: int, times: int, embe
+ddings) -> bool:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2490:        """A request decoding in a slot that is alone
+now (no other slot busy, nobody waiting) goes back to the solo
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2491:        path with its MTP drafts: the engine continues
+ it from the slot's sessions (its slot cache; INFO
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2492:        slot_cache=1).  STRATA_PARALLEL_SOLO=0 keeps i
+t in the slot."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2493:        if (embeddings or times >= self.SOLO_AGAIN_MAX
+ or left < self.SOLO_AGAIN_MIN_LEFT or
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2494:                not (self.info or {}).get("slot_cache"
+) or os.environ.get("STRATA_PARALLEL_SOLO") == "0"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2495:            return False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:2496:        if self.slot_read and self._several_chats():
+      # its next turn is read in this slot: it stays
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3032:                        if (going_solo and f[3:4] == [
+"cancel"] and not cancel.is_set() and len(out) < int(max_new)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3033:                                and not (out and out[-
+1] in self.batch_eos_ids)):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3034:                            # the solo path continues
+it: the engine copies the slot's sessions back (all but the
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3035:                            # last token are in them)
+and decodes with MTP drafts again
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3036:                            carry_leg(carry, self.last
+)         # #1869: the solo path's DONE replaces these figures
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3037:                            self.slot_live[slot] = Non
+e
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3038:                            self.slot_used[slot] = tim
+e.time()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3039:                            with self.slot_cv:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3040:                                self.slot_busy[slot] =
+ False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3220:    OWN_SLOT_WAIT_S = 5.0     # Inkling: a pass that c
+ontinues a slot's request (a thinking budget's second pass) waits this long for that slot to be released
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3221:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3222:    def drafter_in_slot_zero(self) -> bool:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3223:        """Inkling-2-Mini started with its DSpark or D
+Flash 2 drafter (Qwen and every other engine: never; their slot choice is untouched).
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3224:        Both run through the engine's one drafter path
+, which exists only in slot 0; since the 0.2.23 lineup Control names the default one
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3225:        "dflash2" (drafting.engine_info), and the chec
+k for "dspark" alone silently turned the slot-0 preference off."""
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3226:        return bool(getattr(self, "inkling_engine", Fa
+lse) and (getattr(self, "info", None) or {}).get("drafting") in ("dspark", "dflash2"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3227:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3228:    def pick_slot(self, prompt: list[int], patience_un
+til: float | None = None) -> int | None:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3229:        """A free slot for `prompt` (the caller holds
+slot_cv): the one whose held tokens are the longest start of the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3230:        prompt (the engine then reads only the rest),
+else an empty one, else the one used longest ago - so the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3231:        conversations other slots hold stay for their
+next turns.  None: every slot is busy."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3257:        # least recently used slot below).  STRATA_INK
+LING_KEEP_CHATS=0 brings back the 0.2.22 rule.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3258:        keep0 = getattr(self, "inkling_engine", False)
+ and self._keeps_slot0_chat() and any(b != 0 for b in free)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3259:        if self.drafter_in_slot_zero() and 0 in free a
+nd not keep0 and (best == 0 or held_prefix(best) < self.SLOT0_PREFIX_MAX):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3260:            # the DSpark drafter exists only for slot
+0 (the engine's spec step and tap ingest are slot 0 only), so a lone request drafts only there. Nothing
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3261:            # worth keeping (a held start of fewer tha
+n SLOT0_PREFIX_MAX tokens re-prefills in well under a second) beats slot 0; a real conversation keeps its slot
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3262:            return 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3263:        # without --batch-groups a held prefix of any
+length is taken, as before
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3264:        if held_prefix(best) >= (self.SLOT_PREFIX_MIN
+if self.slot_groups > 1 else 1):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:3265:            return best
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4581:    except OSError:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4582:        known = False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4583:    if inkling_kind.is_inkling_exe(exe):         # #72
+41: the thinking level of Inkling-2-Mini at the end of the prompt, its own system turn
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4584:        role = tok.encode(inkling_dialect.TAIL_ROLE_TE
+XT, parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4585:        if not known or len(role) != 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4586:            print("[strata] effort_position \"end\" fo
+r Inkling-2-Mini needs an Inkling engine that keeps a checkpoint in front of the trailing "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4587:                  "level turn (--tail-role-token); thi
+s engine has none, so the thinking level stays at the top of the prompt", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4588:            return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4589:        print("[strata] effort_position end: the think
+ing level of a request that is not the default goes right before the answer, so changing "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4590:              "it keeps the cached conversation (the l
+evel then blends with the default one: it is not the same answer as at the top)", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4591:        return ["--tail-role-token", str(role[0])]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4592:    role = tok.encode("system", parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4593:    if not known or len(role) != 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4594:        print("[strata] effort_position \"end\" needs
+engine 0.1.39 or newer (--tail-role-token): the reasoning "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4595:              "effort stays at the top of the prompt",
+ flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4596:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4597:    print("[strata] effort_position end: a request's n
+on-default reasoning effort goes right before the answer, so "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4632:                  flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4633:    if "--loop-cd-think-ids" not in raw_args and known
+_ids and tok is not None:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4634:        try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4635:            ts = tok.encode("<think>", parse_special=T
+rue)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4636:            te = tok.encode("</think>", parse_special=
+True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4637:        except Exception:  # noqa: BLE001
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4638:            ts, te = (), ()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4639:        if (len(ts) == 1 and len(te) == 1 and isinstan
+ce(ts[0], int) and isinstance(te[0], int)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4640:                and ts[0] >= 0 and te[0] >= 0 and ts[0
+] != te[0]):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4641:            out.extend(["--loop-cd-think-ids", str(ts[
+0]), str(te[0])])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4663:_CARD_CLASS: list = []
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4664:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4665:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4666:def drafting_card_class() -> str:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4667:    """The class of this computer's graphics card for
+the drafter table (strata_control/drafting.py), looked up once."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4668:    if not _CARD_CLASS:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4669:        archs: list[str] = []
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4670:        try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4671:            from strata_control import engine_componen
+t
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4672:            archs = list(engine_component.cuda_archs_p
+resent()) + list(engine_component.hip_archs_present())
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4673:        except Exception:
+       # noqa: BLE001 - an unknown card is the "other" class, never an error
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4674:            pass
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4675:        _CARD_CLASS.append(drafting.card_class(archs))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4676:    return _CARD_CLASS[0]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4677:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4678:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4679:def drafting_vram_mib(cfg: dict, backend: str | None,
+archs) -> float | None:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4680:    """MiB of graphics memory of the ONE card DFlash2
+would run on, for the drafter's confidence (drafting.expected_slots); None for several cards, a
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4681:    chip that shares the computer's memory (Strix Halo
+, the Spark: their experts are all "resident") or a card the driver does not answer for."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4682:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4683:        gl = gpu_list(cfg)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4684:        arch = str((list(archs or [""]) or [""])[0]).l
+ower()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4685:        if len(gl) > 1 or arch in HIP_IGPU_ARCHS or ar
+ch == "sm_121":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4686:            return None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4687:        if backend == "sycl":
+       # Intel Arc: an iGPU that shares the computer's memory counts as "not known" (Auto then starts plain, qwen4_fit.
+mtp_auto_off_build)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4688:            from serve.telemetry import gpu_reader
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4689:            g = gpu_reader((gl or [0])[0], amd=False)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4690:            if g.ok() and (g.read() or {}).get("unifie
+d"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4691:                return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4692:        got = gpu_vram_mib(gl or [0], hip=(backend ==
+"hip"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4695:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4696:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4697:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4698:def mtp_retry_args(cfg: dict, exe: str | None, extra:
+list[str] | None = None) -> list[str] | None:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4699:    """The arguments to start again with when an Auto
+start that picked DFlash2 ends before the engine is ready: the same start with the MTP (or no drafter, when
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4700:    the MTP layer is not on this computer). None when
+there is nothing to retry: the person named DFlash2 themselves (that start fails with its reason, as it
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4701:    should), the choice was not DFlash2, or the MTP ar
+guments are the same. Builds the arguments without any line or note (engine_args announce=False)."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4702:    if hy4_kind.is_hy4(cfg) or inkling_kind.is_inkling
+(cfg) or ling32_kind.is_ling32(cfg) or nemochonk_kind.is_nemochonk(cfg) or muse_kind.is_muse(cfg) or dsv41_kind.is_dsv4
+1(cfg):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4703:        return None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4704:    if drafting.normalize(cfg.get("drafting")) != "aut
+o" or "args" not in cfg or drafting.q4_lite_draft_mode(cfg) == "dflash2":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4705:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4706:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4707:        first = engine_args(cfg, exe, announce=False)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4708:        if "--draft" not in first or first[first.index
+("--draft") + 1:first.index("--draft") + 2] != ["dflash2"]:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4709:            return None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4710:        alt = engine_args({**cfg, "drafting": "mtp"},
+exe, announce=False) + list(extra or [])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4711:    except Exception:
+ # noqa: BLE001 - a retry that cannot be worked out is no retry
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4712:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4713:    return alt if alt != first + list(extra or []) els
+e None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4714:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4715:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4716:def nodraft_retry_args(cfg: dict, exe: str | None, ext
+ra: list[str] | None = None) -> list[str] | None:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4717:    """The arguments to start again with when an Auto
+start ends before the engine is ready because a card ran out of memory: the same start with no drafter
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4718:    (the draft layer and DFlash2's buffers are the big
+gest optional part on a card that is short), never the MTP in place of DFlash2.  None when the drafting
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4719:    was not Auto (the person named a drafter: that sta
+rt fails with the engine's reason), when the first start has no drafter anyway, or when nothing differs."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4720:    if hy4_kind.is_hy4(cfg) or inkling_kind.is_inkling
+(cfg) or ling32_kind.is_ling32(cfg) or nemochonk_kind.is_nemochonk(cfg) or muse_kind.is_muse(cfg) or dsv41_kind.is_dsv4
+1(cfg):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4721:        return None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4722:    if drafting.normalize(cfg.get("drafting")) != "aut
+o" or "args" not in cfg or drafting.q4_lite_draft_mode(cfg) == "dflash2":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4723:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4724:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4725:        first = engine_args(cfg, exe, announce=False)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4726:        if "--draft" not in first and "--mtp" not in f
+irst:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4727:            return None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4728:        alt = engine_args({**cfg, "drafting": "off"},
+exe, announce=False) + list(extra or [])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4729:    except Exception:
+ # noqa: BLE001 - a retry that cannot be worked out is no retry
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4730:        return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4731:    return alt if alt != first + list(extra or []) els
+e None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4732:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4733:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4735:    """The engine's arguments: the config's, and with
+several GPUs the layer split across them ("layer_split" in the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4736:    config: "auto" by default, or the first layer of e
+ach later GPU's share, e.g. "18" or "16,32"; see
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4737:    layer_split_value). `exe` is the engine program th
+at will start: the drafter's flags follow what that program takes
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4738:    (strata_control/drafting.py engine_form). `announc
+e=False` builds the arguments without the "[strata] drafting" lines
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4739:    and without leaving a note for the next engine sta
+rt (the retry arguments of mtp_retry_args)."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4740:    if qwen4_kind.needs_move_before_start(cfg):
+ # 0.2.34: a config that still names strata-q4-lite is moved before the start (main below); it never starts that progra
+m (a split leg neither)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4741:        raise SystemExit("[strata] " + qwen4_kind.MOVE
+_FAILED_LINE.format(note="Run strata models move-to-main for it, then start it again."))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4742:    if qwen4_kind.is_qwen4(cfg) and not cfg.get(qwen4_
+kind.SPLIT_MARK):    # Qwen4-35B-A3B runs on the Strata engine program: the generic start, then its sidecar / Loop / pi
+cture flags (serve/qwen4_kind.py)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4743:        raw_cfg_args = [str(a) for a in (cfg.get("args
+") or [])]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4744:        cfg_spec = raw_cfg_args[raw_cfg_args.index("--
+spec") + 1] if "--spec" in raw_cfg_args[:-1] else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4745:        args = qwen4_kind.extra_args(cfg, engine_args(
+qwen4_kind.split_config(cfg), exe, announce=announce), exe, announce=announce)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4746:        if "--mtp" in args and "--spec-min-p" in args:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4747:            # The Qwen4 sidecar supplies its default a
+fter user_args were applied. Restore only this explicit choice;
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4748:            # the sidecar's availability and the other
+ drafter choices remain authoritative.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4749:            choices = [g for g in user_args.groups(use
+r_args.capture(cfg)) if user_args.flag_of(g) == "--spec-min-p" and len(g) == 2]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4750:            if choices:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4751:                args = user_args.merge(args, choices[-
+1])
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4752:        final_spec = args[args.index("--spec") + 1] if
+ "--spec" in args[:-1] else None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4753:        if announce and cfg_spec is not None and final
+_spec is not None and cfg_spec != final_spec:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4754:            # #10626: make derived --spec precedence v
+isible in server.log so hand-edits to args aren't silently dropped.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4755:            src = (f"drafting={cfg.get('drafting')}" i
+f "--draft" in args
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4756:                   else (f"qwen4_mtp_spec={cfg.get('qw
+en4_mtp_spec')}" if cfg.get("qwen4_mtp_spec") is not None else "drafting"))
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4757:            print(f"[strata] note: config args has --s
+pec {cfg_spec}, overridden to --spec {final_spec} by {src} "
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4758:                  "(set --spec in user_args or via `st
+rata launch --set spec=...` to pin it)", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4759:        return args
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4760:    if hy4_kind.is_hy4(cfg):                     # the
+ Hy4-Flash engine takes none of the Flash-Next flags below (serve/hy4_kind.py)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4761:        return hy4_kind.engine_args(cfg, exe, announce
+=announce)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4762:    if inkling_kind.is_inkling(cfg):             # the
+ Inkling-2-Mini engine takes its own flags (serve/inkling_kind.py)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4763:        return inkling_kind.engine_args(cfg, exe, anno
+unce=announce)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4772:    args = list(cfg["args"])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4773:    # "user_args" (strata_control/user_args.py): the o
+ptions the person set by hand, over the generated ones at every start,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4774:    # so a setup run or the app rewriting "args" canno
+t undo them (#3216 #3215 #3270)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4775:    # #6203: the options of "args" that differ from "a
+rgs_written" were put there by hand and count the same (docs/TERMINAL_LAUNCH.md): drafting.apply below
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4776:    # reads "user_args" to know which of --spec / --dr
+aft-conf the person chose, so it gets the captured list, not only the stored one.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4777:    mine = user_args.capture(cfg)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4778:    if mine:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4779:        args = user_args.merge(args, mine)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4780:    if cfg.get("arch") == "hy4-flash":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4781:        parallel = cfg.get("parallel")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4785:        args = conversation_cache_budget_args(args, en
+gine_exe, announce, cwd=cfg.get("cwd"), min_mib=0)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4786:        args = conversation_cache_min_tokens_args(args
+, engine_exe)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4787:        return args
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4788:    # "drafting": auto | mtp | dflash2 | off (strata_c
+ontrol/drafting.py; the Models screen and `strata launch --drafting` write it): which drafter
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4789:    # guesses ahead. ONE drafter per run: DFlash2 alon
+e (no --mtp, --draft-fallback none) or the MTP alone (no DFlash2 option). Auto is DFlash2 where the engine
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4790:    # has it, on one card and on a layer split over se
+veral cards. A choice that cannot be applied (no drafter file yet, several requests at once) starts the other one if it
+ is on this computer,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4791:    # else none, and says why in the engine's /metrics
+ ("drafting_note"). The start never downloads.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4792:    shaped = {**cfg, "args": args, **({"user_args": mi
+ne} if mine else {})}
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4793:    backend, archs = drafting.hardware_of_config(cfg)
+  # #5109: the config's engine family, not an idle card of another vendor; and the cards it runs on
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4794:    parallel_n = cfg.get("parallel")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4795:    binary = engine_binary(exe, cfg) if exe else None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4796:    decision = drafting.apply(shaped, klass=drafting.c
+ard_class(archs) if archs else drafting_card_class(), data_dir=drafting.data_dir_of(args), backend=backend, archs=archs
+,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4797:                              vram_mib=drafting_vram_m
+ib(cfg, backend, archs),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4798:                              slots=parallel_n if isin
+stance(parallel_n, int) and not isinstance(parallel_n, bool) else 0,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4799:                              engine=binary,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4800:                              stages=len(gpu_list(cfg)
+) if layer_split_of(cfg) else 1)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4801:    args = shaped["args"]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4802:    if announce:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4803:        drafting.remember_note(decision.note)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4804:        if decision.note:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4805:            print(f"[strata] {drafting.line(decision.d
+rafter, decision.note)}", flush=True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4806:            hint = drafting.fetch_hint(decision, model
+_name=cfg.get("model_name"), backend=backend, archs=archs, data_dir=drafting.data_dir_of(args), args=args,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4807:                                       vram_mib=drafti
+ng_vram_mib(cfg, backend, archs))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4808:            if hint:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4809:                print(f"[strata] {hint}", flush=True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4810:        elif decision.flags and drafting.slot_drafts_r
+un(args, parallel_n, layer_split_of(cfg)):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4811:            print(f"[strata] {drafting.SLOT_DRAFTS_LIN
+E}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4812:        elif decision.flags:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4813:            print(f"[strata] drafting: DFlash2 alone (
+{' '.join(decision.flags[:2])}, --draft-conf {args[args.index('--draft-conf') + 1] if '--draft-conf' in args else '-'})
+", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4814:        if decision.vocab:
+       # log only (a support log shows which draft vocabulary was used and why)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4815:            print(f"[strata] drafting: {decision.vocab
+}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4816:    # A card that is short of VRAM for this start (a s
+ingle request on a small card, or "parallel" 2 or more, every request slot a session of its own) gets work moved off
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4817:    # the GPU, never a smaller context and never fewer
+ requests (owner, 2026-11-02): a smaller KV window on CUDA, a smaller prompt chunk and reserve on Arc, and the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4818:    # engine sizes the rest; one plain note says it is
+ slower (strata_control/vram_fit.py fit_start).  The person's own values are kept.  Nothing changes without one
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4819:    # card's memory, or on a layer split.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4820:    try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4821:        args, fit_parallel, fit_note = vram_fit.fit_st
+art(cfg, args, drafting_vram_mib(cfg, backend, archs), backend)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4822:    except Exception:
+       # noqa: BLE001 - an estimate that fails decides nothing; the engine still refuses what does not fit
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4823:        fit_parallel, fit_note = None, ""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4824:    if fit_note and announce:
+       # (announce=False builds the arguments without any line)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4825:        print(f"[strata] {fit_note}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4826:    if announce:
+       # #5715: Qwen3.6 with a context its card cannot hold: said before the start, nothing changed
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4827:        too_big = own_path_context_warning(cfg, args,
+drafting_vram_mib(cfg, backend, archs))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4828:        if too_big:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4829:            print(f"[strata] {too_big}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4830:    if fit_parallel is not None:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4831:        cfg = {**cfg, "parallel": fit_parallel}
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4832:    # "mtp": false (the Models settings, `strata launc
+h --mtp off`, or by hand): no draft layer, whatever the args say.  A setup run
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4833:    # that writes --mtp back into the args cannot undo
+ it, because this is applied at every start. (A DFlash2 start keeps its own --mtp DIR, which only names
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4834:    # the vocabulary for an engine that takes it that
+way.)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4835:    if draft_layer.is_off(cfg) and not decision.flags:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4836:        args, removed = draft_layer.strip(args)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4837:        if removed:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4838:            print(f'[strata] "mtp": false - starting w
+ithout the draft layer ({" ".join(removed)} left out)', flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4839:    # #1322: a config with a "vision" section but with
+out --vision in its args (written by an older setup run, or edited by
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4840:    # hand) advertised images and then refused every p
+icture ("this engine was started without --vision").  The section
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4841:    # says images are wanted: start the engine with th
+em, and keep the encoder's VRAM free as setup does for a GPU encoder
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4842:    # (only when the config has no reserve of its own)
+.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:4843:    if isinstance(cfg.get("vision"), dict) and "--visi
+on" not in args:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5633:        # since the server started (the Monitor's tota
+ls, issue #35)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5634:        self.totals = {"since": time.time(), "requests
+": 0, "prompt_tokens": 0, "reused": 0, "output_tokens": 0,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5635:                       "prompt_ms": 0.0, "wrapup_ms":
+0.0, "decode_ms": 0.0,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5636:                       "drafts_offered": 0, "drafts_ac
+cepted": 0}   # #457: the MTP drafts, summed where reported
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5637:        self.last_timings = None
+   # the last finished request's, llama.cpp's names (/v1/status)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5638:        # /metrics/prometheus' two throughput gauges n
+eed the totals as they stood at the last scrape, because
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5639:        # llama.cpp averages them over the window betw
+een two scrapes (#2341).
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5640:        self.scrape_bucket = (0, 0.0, 0, 0.0)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5641:        from serve.prometheus import Latencies
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5709:        self.family = None
+# the model family: set_family() below (None: the Qwen form)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5710:        self.parser_cls = parser_for_template(getattr(
+template, "source", None))   # reads the model's output (reasoning, content, tool calls): by the template's tool-call f
+orm
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5711:        self.think_end = nemochonk_dialect.THINK_CLOSE
+ if self.nemochonk else THINK_END
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5712:        # #567: a prompt re-encodes only what follows
+the last special token it shares with a recent prompt (the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5713:        # same ids as a full encode: tools/strata_toke
+nizer.py PromptEncoder).  Tokenizers without resume points
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5714:        # encode in full.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5715:        self.prompts = None
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5716:        if hasattr(tokenizer, "encode_marked") and has
+attr(tokenizer, "max_special_len"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5717:            from strata_tokenizer import PromptEncoder
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5718:            # one kept prompt per conversation the eng
+ine's cache can hold (--conversation-cache-slots); the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5719:            # encoder's own default without that setti
+ng
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5720:            slots = conversation_slots(engine)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5721:            self.prompts = PromptEncoder(tokenizer, ke
+ep=slots) if slots is not None and slots > 0 \
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5742:                print(f"[strata] hy4-flash markers: su
+ffix {suffix!r} (read from the chat template)", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5743:            # The turn ends on the template's own hy_e
+nd, which is this model's eos. Named here rather than
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5744:            # left to end_token_ids, which looks for Q
+wen's <|im_end|> and would not find one.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5745:            eos = (getattr(self.tok, "special_ids", No
+ne) or {}).get("eos", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5746:            if eos is not None:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5747:                self.stop_ids = {int(eos)}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5748:        if family == "qwen4":
+        # <|im_end|> 248046 and <|endoftext|> 248044 end a turn (serve/qwen4_dialect.py)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5749:            self.stop_ids = set(self.stop_ids) | set(q
+wen4_dialect.EOS_IDS)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5750:        if family == "deepseek41":
+        # DeepSeek-V4.1-Flash-1214: parallel DSML tool calls, thinking ON, EOS id 1
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5772:        return not hasattr(self.engine, "alive") or se
+lf.engine.alive()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5773:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5774:    @property
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5775:    def has_mtp(self) -> bool:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5776:        """True when the underlying engine has MTP (Mu
+lti-Token Prediction) drafting enabled."""
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5777:        if getattr(self, "_has_mtp", None) is not None
+:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5778:            return bool(self._has_mtp)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5779:        spawn = getattr(self.engine, "spawn", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5780:        if spawn and len(spawn) > 1 and isinstance(spa
+wn[1], (list, tuple)):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5781:            args = spawn[1]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5782:            if "--mtp" in args:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5783:                idx = args.index("--mtp")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5784:                if idx + 1 < len(args):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5785:                    val = str(args[idx + 1]).lower()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5786:                    if val not in ("off", "0", "false"
+):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5787:                        return True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5788:                else:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5789:                    return True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5790:        info = getattr(self.engine, "info", None)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5791:        if isinstance(info, dict) and info.get("has_mt
+p"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5792:            return True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5793:        return False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5794:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5795:    @has_mtp.setter
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5796:    def has_mtp(self, val: bool | None) -> None:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5797:        self._has_mtp = val
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5798:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5799:    def _think_ban_ids(self) -> tuple[int, ...]:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5800:        """#5839/#9245: end-token ids banned during th
+inking passes when think_eos_ban is on, or () if unsupported."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5801:        if not self.think_eos_ban or self.hy4 or self.
+inkling or getattr(self, "q4s", False):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5802:            return ()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5805:            return ()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5806:        if getattr(self.engine, "split_engine", False)
+:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5807:            return ()
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5808:        te = self.tok.encode(self.think_end, parse_spe
+cial=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5809:        think_end_id = te[0] if len(te) == 1 else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5810:        tokens = getattr(self.tok, "tokens", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5811:        vocab = len(tokens) if isinstance(tokens, (lis
+t, tuple)) and len(tokens) else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5812:        return tuple(sorted(
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:5813:            i for i in self.stop_ids
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6951:            ("llamacpp:requests_processing", "gauge",
+"Requests running", running),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6952:            ("llamacpp:requests_deferred", "gauge", "R
+equests waiting their turn", s.get("queued") or 0),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6953:            ("strata:requests_total", "counter", "Requ
+ests finished", t["requests"]),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6954:            ("strata:drafts_offered_total", "counter",
+ "Speculative draft tokens offered", t["drafts_offered"]),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6955:            ("strata:drafts_accepted_total", "counter"
+, "Speculative draft tokens accepted", t["drafts_accepted"]),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6956:            ("strata:tool_calls_unread_total", "counte
+r", "<tool_call> blocks returned as text (an undeclared name or a form the template does not use)",
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6957:             t.get("tool_calls_unread", 0)),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6958:            ("strata:tool_markup_retries_total", "coun
+ter", "Replies that ended in tool-call markup that is no call and were written again once (STRATA_TOOL_MARKUP_RETRY)",
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6959:             t.get("tool_markup_retries", 0)),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:6960:            ("strata:tool_args_repaired_total", "count
+er", "Tool call arguments (a JSON array or object) that were damaged and read as written",
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7113:        plain = ()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7114:        if changed:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7115:            prompt, plain = unmark_think_literals(prom
+pt, self.literals)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7116:        if self.prompts is not None:            # #567
+: only what follows the last special shared with a recent prompt
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7117:            return self.prompts.encode(prompt, plain,
+store), closed
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7118:        ids = self.tok.encode(prompt, parse_special=Tr
+ue, plain=plain) if plain else \
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7119:            self.tok.encode(prompt, parse_special=True
+)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7120:        return ids, closed
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7121:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7122:    @staticmethod
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7123:    def _fetch_images(images, fetched, cancel):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7124:        """An image URL is downloaded first, outside t
+he FIFO: under it, a slow server held every other request
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7146:            pictures = [Vision.load(src) if isinstance
+(src, str) else src for src in images]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7147:            ids, _ = self.vision.build(ids, pictures,
+count_only=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7148:            return ids, []
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7149:        pad = self.tok.encode(IMAGE_PAD, parse_special
+=True)[0]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7150:        start = self.tok.encode(VISION_START, parse_sp
+ecial=True)[0]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7151:        # Encode only while the engine is idle: the en
+gine and the image encoder (a separate process) must not
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7152:        # run on the GPU at the same time - an encode
+during a running request left that request stuck at
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7153:        # "reading the prompt" with CPU and GPU busy,
+for good (reproduced).  So encoding takes its turn in the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7154:        # same FIFO as the requests.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7155:        encoded = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7177:        # one placeholder per image -> one per image t
+oken.  Only the markers the template writes for an image
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7178:        # (right after the vision start) are images: t
+he same text inside a message (an agent reading these docs,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7179:        # #150) is kept as plain text, or it took an i
+mage's place and the counts no longer matched.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7180:        literal = self.tok.encode(IMAGE_PAD, parse_spe
+cial=False)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7181:        out, k = [], 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7182:        for j, t in enumerate(ids):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7183:            if t == pad and j > 0 and ids[j - 1] == st
+art:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7184:                # more pairs than images: text parts t
+hat cut both markers apart (the literal marks keep whole ones text)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7185:                if k == len(encoded):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7305:                if isinstance(source, str) and "<think
+>" not in source and "[THINK]" not in source:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7306:                    thinking = False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7307:        if force and (not thinking or self.inkling):
+ # Inkling: the call opens the reply (no thinking pass to wait for)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7308:            ids = ids + self.tok.encode(force, parse_s
+pecial=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7309:        self.embeddings.path = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7310:        self.embeddings.keys = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7311:        images = images_of(messages)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7312:        had_images = bool(images)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7313:        self.embeddings.hy4 = self._drop_hy4_images(ge
+tattr(self.embeddings, "hy4", None))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7387:            ids = muse_vision.markers(ids, len(images)
+)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7388:            pad, start = muse_vision.PATCH, muse_visio
+n.START
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7389:        elif images:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7390:            pad = self.tok.encode(IMAGE_PAD, parse_spe
+cial=True)[0]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7391:            start = self.tok.encode(VISION_START, pars
+e_special=True)[0]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7392:            # Encode only while the engine is idle: th
+e engine and the image encoder (a separate process) must not
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7393:            # run on the GPU at the same time - an enc
+ode during a running request left that request stuck at
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7394:            # "reading the prompt" with CPU and GPU bu
+sy, for good (reproduced).  So encoding takes its turn in the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7395:            # same FIFO as the requests.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7396:        with (self._turn(cancel) if images else contex
+tlib.nullcontext()), \
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7406:                # one <|image_pad|> per image -> one p
+er image token.  Only the markers the template writes for an image
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7407:                # (right after <|vision_start|>) are i
+mages: the same text inside a message (an agent reading these docs,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7408:                # #150) is kept as plain text, or it t
+ook an image's place and the counts no longer matched.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7409:                literal = self.tok.encode(IMAGE_PAD, p
+arse_special=False)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7410:                out, k = [], 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7411:                for j, t in enumerate(ids):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7412:                    if t == pad and j > 0 and ids[j -
+1] == start:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7413:                        # more pairs than images: text
+ parts that cut both markers apart (the literal marks keep whole ones text)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7414:                        if k == len(encoded):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7483:        inkling_shared_ok = str((getattr(self.engine,
+"info", None) or {}).get("shared_prefix")) == "1"
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7484:        if (req is not None and "strata_prefix" not in
+ req and self.inkling and not had_images and
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7485:                os.environ.get("STRATA_INKLING_SHARED_
+PREFIX") == "1" and inkling_shared_ok):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7486:            # Pin only leading instructions; never inc
+lude conversation-specific user text.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7487:            count = 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7488:            for message in messages:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7489:                if message.get("role") not in ("system
+", "developer"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7490:                    break
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7491:                count += 1
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7517:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7518:    PREFIX_END = "\u0001strata-prefix-end\u0001"
+    # marks where a message's shared part ends in the rendered prompt
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7519:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7520:    def resolve_prefix(self, spec, messages, tools, kw
+args, ids, has_images=False) -> dict:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7521:        """R1: `"strata_prefix"` marks the start of th
+e prompt as a shared read-only prefix: a long document that many
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7522:        short questions follow.  Three ways to say whe
+re it ends: `{"messages": K}` (the first K messages), `{"message":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7523:        I, "chars": N}` (the first N characters of mes
+sage I's text: a document and its question in one message) or
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7524:        `{"tokens": N}`.  The engine reads the prompt
+in two parts there, keeps the checkpoint at the boundary pinned
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7525:        (never evicted) and does not park the branch i
+t leaves, so N questions cost one prefix.  Returns
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7527:        the boundary included), or {} when the prefix
+cannot be marked (said in the log: the request is never refused for
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7528:        it).  A malformed field is a 400."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7529:        keys = ("messages", "message", "chars", "token
+s")
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7530:        if (not isinstance(spec, dict) or not spec or
+any(k not in keys for k in spec) or
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7531:                set(spec) not in ({"messages"}, {"toke
+ns"}, {"message", "chars"})):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7532:            raise ValueError('strata_prefix: {"message
+s": K} (the first K messages), {"message": I, "chars": N} (the first '
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7533:                             'N characters of message
+I) or {"tokens": N}')
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7534:        for k, v in spec.items():
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7535:            if not isinstance(v, int) or isinstance(v,
+ bool) or v < (0 if k == "message" else 1):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7536:                raise ValueError(f"strata_prefix.{k}:
+a whole number ({'0' if k == 'message' else '1'} or more)")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7537:        if has_images:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7538:            print("[strata] strata_prefix ignored: the
+ request has images", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7539:            return {}
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7540:        what = ",".join(f"{k}={v}" for k, v in spec.it
+ems())
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7541:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7542:        def lcp(a, b):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7543:            n = 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7544:            for x, y in zip(a, b):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7545:                if x != y:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7566:                text = text[:cut]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7567:            if changed:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7568:                text, plain = unmark_think_literals(te
+xt, self.literals)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7569:                return self.tok.encode(text, parse_spe
+cial=True, plain=plain)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7570:            return self.tok.encode(text, parse_special
+=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7571:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7572:        def safe_head_ids(msgs):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7573:            """head_ids, but a prefix the chat templat
+e will not render alone is no reason to refuse the request (#8183, #8370, #8420): Qwen's templates raise "No user query
+ found in messages." for a
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7574:            head that holds only the system message, a
+nd the app marks exactly that head on the first turn of an agent chat.  The request goes on without a pinned prefix, sa
+id in the log."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7575:            try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7578:                print(f"[strata] strata_prefix {what}
+ignored: the chat template does not render that part of the conversation alone ({e})", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7579:                return None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7580:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7581:        if "tokens" in spec:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7582:            n = spec["tokens"]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7583:        elif "messages" in spec:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7584:            k = spec["messages"]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7585:            if k >= len(messages):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7586:                print(f"[strata] strata_prefix.message
+s={k} ignored: the request has {len(messages)} message(s) and the "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7587:                      "prefix must leave at least the
+last one", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7588:                return {}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7589:            head = safe_head_ids(messages[:k])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7591:                return {}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7592:            n = lcp(head, ids)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7593:        else:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7594:            i, chars = spec["message"], spec["chars"]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7595:            text = messages[i].get("content") if 0 <=
+i < len(messages) else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7596:            if not isinstance(text, str) or chars > le
+n(text):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7597:                print(f"[strata] strata_prefix ignored
+: message {i} has no text of {chars} characters", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7598:                return {}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7599:            cut = messages[:i] + [{**messages[i], "con
+tent": text[:chars] + self.PREFIX_END}]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7840:        req_explicit_loop_passes = isinstance(sampling
+, dict) and sampling.get("loop_passes") is not None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7841:        # the model card's sampling for this thinking
+state, then the config's block, then the Chat settings shared with
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7842:        # apps; the request's own fields win over all
+of them
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7843:        # #3354: when MTP drafting is active (has_mtp)
+ and the request does not explicitly ask for sampling, a family whose engine drafts only
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7844:        # greedy requests (Qwen3.6, http_api.GREEDY_FO
+R_DRAFTS) stays greedy, so the MTP drafts are not silently disabled by the model card.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7845:        # Every other family keeps the card (#7070: Fl
+ash-Next / Gyro drafts sampled requests fine).
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7846:        mtp_greedy = mtp_greedy_default(self.model_arc
+h, self.has_mtp, sampling, self.shared, self.sampling_defaults)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7847:        if mtp_greedy and not getattr(self, "_mtp_gree
+dy_said", False):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7848:            self._mtp_greedy_said = True
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7849:            print("[strata] a request that names no sa
+mpling runs greedy on this model so its MTP drafts can run; send temperature / top_p / top_k "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7850:                  "with the request, or a \"sampling\"
+ block in the run config, for the model card's sampling", flush=True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7851:        card = {} if mtp_greedy else model_card_sampli
+ng(
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7852:            self.model_arch, thinking,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7853:            greedy=asks_greedy(sampling, self.shared,
+self.sampling_defaults),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7854:        )
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7855:        defaults = {**card, **self.sampling_defaults,
+**self.shared}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7856:        if defaults:                   # the request's
+ own fields win (explicit 0 stays greedy)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7893:                                 deferred=deferred or
+self.undeclared_tool_calls == "call")   # #4622: opt-in, as for a deferred tool
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7894:        if self.opencc is not None and not raw:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7895:            parser.display_filter = ToolArgDisplayFilt
+er(self.opencc)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7896:        inkling_special_ids = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7897:        if self.inkling and hasattr(parser, "feed_toke
+n"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7898:            types = getattr(self.tok, "token_types", N
+one)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7899:            toks = getattr(self.tok, "tokens", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7900:            if types and toks:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7901:                inkling_special_ids = {
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7902:                    i for i, ty in enumerate(types)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7903:                    if ty == 3 and i < len(toks) and t
+oks[i] in inkling_dialect.ALL_CHANNEL_TAGS
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7904:                }
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7905:        think_end_special_id = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7906:        if self.family == "qwen4" and hasattr(parser,
+"feed_token") and getattr(self, "think_end", None):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7907:            try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7908:                te_special = self.tok.encode(self.thin
+k_end, parse_special=True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7909:                te_plain = self.tok.encode(self.think_
+end, parse_special=False)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7910:                if len(te_special) == 1 and te_special
+ != te_plain:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7911:                    think_end_special_id = te_special[
+0]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7912:            except Exception:
+  # noqa: BLE001
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7913:                think_end_special_id = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7914:        detok, n, finish = Detokenizer(self.tok), 0, "
+length"
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7915:        run_tok, run_len, repeated = None, 0, False
+  # #606: the current run of one repeated token
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7916:        thinking_n = 0
+  # tokens written while thinking (Responses' reasoning_tokens)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7917:        stop_list = stop_strings(sampling)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:7918:        stops = StopMatcher(stop_list) if stop_list el
+se None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8090:                            and (not getattr(self.engi
+ne, "batch", 0) or getattr(self.engine, "can_hold_batch", False) is True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8091:                            and getattr(self.engine, "
+split_engine", False) is not True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8092:                            and getattr(self.engine, "
+hy4_engine", False) is not True):   # (the split & Hy4 parsers refuse hold=)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8093:                        te = self.tok.encode(self.thin
+k_end, parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8094:                        hold_end = te[0] if len(te) ==
+ 1 else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8095:                    ban_ids = self._think_ban_ids()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8096:                    think_eos_retries = 0           #
+#5839/#9245: reactive 1-token banned steps used in this request
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8097:                    ban_next_one = False            #
+next pass runs 1 token with stop_ids banned, then resumes unbiased
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8098:                    for ev in opening:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8174:                                piece = detok.push(t)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8175:                                tail = (tail + piece)[
+-2:]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8176:                                ltail = (ltail + piece
+)[-16:]
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8177:                                if inkling_special_ids
+ is not None:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8178:                                    evs = cut(parser.f
+eed_token(piece, is_special=(t in inkling_special_ids)))
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8179:                                elif think_end_special
+_id is not None:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8180:                                    evs = cut(parser.f
+eed_token(piece, is_special=(t == think_end_special_id)))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8181:                                else:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8182:                                    evs = cut(parser.f
+eed(piece))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8183:                                self._note(n, evs, st,
+ rate)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8184:                                last_print = self._pro
+gress(last_print, st=st)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8185:                                for ev in evs:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8328:                            # model's text turn, and l
+et it answer, once.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8329:                            close_retried = True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8330:                            in_think = getattr(parser,
+ "reasoning_now", False) and parser._dialect.state == "think"
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8331:                            extra = self.tok.encode(("
+<|end_message|>" if in_think else "") + "<|message_model|><|content_text|>", parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8332:                            if max_new - n - len(extra
+) >= 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8333:                                print("[strata] the re
+ply ended with no answer" + (" inside its thinking" if in_think else "")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8334:                                      + ": opening the
+ answer and continuing once", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8335:                                for t in extra:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8336:                                    n += 1
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8379:                            close_retried = True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8380:                            close_text = (f"\n{parser.
+wrap_up_short}" if getattr(parser, "wrap_up_short", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8381:                                          else REASONI
+NG_CLOSE.replace(THINK_END, self.think_end))
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8382:                            extra = self.tok.encode(cl
+ose_text, parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8383:                            if max_new - n - len(extra
+) >= 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8384:                                print("[strata] the re
+ply ended inside its thinking with no answer: closing the "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8385:                                      "thinking once a
+nd continuing (reasoning_close_retry)", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8386:                                parser._force_think_en
+d = True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8387:                                try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8429:                                    extra = self.tok.e
+ncode(
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8430:                                        inkling_dialec
+t.END_MSG + "<|message_user|><|content_text|>" + note
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8431:                                        + inkling_dial
+ect.END_MSG + inkling_dialect.MSG_MODEL + (forced_text or ""),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8432:                                        parse_special=
+True,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8433:                                    )
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8434:                                else:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8435:                                    extra = self.tok.e
+ncode(IM_END + "\n<|im_start|>user\n" + note + IM_END
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8436:
+      + "\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8437:
+      + (forced_text or ""), parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8438:                                if max_new - n - len(e
+xtra) >= TOOL_RETRY_MIN_ROOM:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8439:                                    dropped = hold.dro
+p()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8440:                                    hold.armed = False
+          # one retry: its own reply goes out as it is written
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8441:                                    markup_retried = {
+"reason": kind, "chars": len(dropped), "names": names[:3]}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8442:                                    with self.status_l
+ock:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8468:                            # and go on from there (th
+e same prefix + more as the wrap-up below)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8469:                            noted = True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8470:                            extra = self.tok.encode(RE
+ASONING_LANDING_NOTE.format(left=max(0, budget - thought)),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8471:                                                    pa
+rse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8472:                            if max_new - n - len(extra
+) >= 1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8473:                                print(f"[strata] think
+ing budget nearly reached ({thought} of {budget} tokens): "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8474:                                      "landing note wr
+itten (reasoning_soft_landing)", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8475:                                for t in extra:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8476:                                    n += 1
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8517:                            # NemoChonk writes [TOOL_C
+ALLS] straight after [/THINK] and Muse its ` to=`
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8518:                            # channel header straight
+after the generation prefix: no Qwen-style blank line
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8519:                            text = closing + ("" if se
+lf.nemochonk or self.muse else "\n" * (2 - (len(tail) - len(tail.rstrip("\n"))))) + force
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8520:                        extra = self.tok.encode(text,
+parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8521:                        short = getattr(parser, "wrap_
+up_short", None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8522:                        if wrap and short and not forc
+e and max_new - n - len(extra) < max(8, (max_new - n) // 2):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8523:                            extra = self.tok.encode(sh
+ort, parse_special=True)   # (Inkling: a bare <|end_message|> when room is short)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8524:                        force = None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8525:                        if max_new - n - len(extra) <
+1:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8526:                            break
+  # no room left to answer: "length", as without a budget
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8527:                        if wrap and loop_wrap:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8528:                            loop_wrap = False
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8613:                                if n and (last.get("ge
+nerated") or 0) >= 2 and last.get("decode_ms") else None,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8614:                                "hit_rate": hit_rate,
+"pcie_share": pcie_share, "ram_blobs": last.get("ram_blobs"),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8615:                                "file_blobs": last.get
+("file_blobs"), "file_mb": last.get("file_mb"),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8616:                                # #457: the speculativ
+e drafts from the DONE line (None: the engine did not say)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8617:                                "drafts_offered": last
+.get("drafts_offered"),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8618:                                "drafts_accepted": las
+t.get("drafts_accepted"),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8619:                                # replicas: the one th
+is request ran on (no key without replicas)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8620:                                **({"replica": st["rep
+lica"]} if "replica" in st else {})})
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:8621:                            if getattr(self.engine, "l
+ing32_engine", False) is True:       # Ling-3.2-Air: the memory tier's numbers of this request (serve/ling32_kind.py st
+ats_view)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10229:            if not svc.loaded() and not getattr(svc.e
+ngine, "unloaded", False):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10230:                self._json(503, {"error": {"message":
+ "the engine is not running"}})
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10231:                return
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10232:            card_defaults = {} if mtp_greedy_default(
+svc.model_arch, svc.has_mtp, svc.shared, svc.sampling_defaults) else \
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10233:                model_card_sampling(svc.model_arch, T
+rue, greedy=asks_greedy(svc.shared, svc.sampling_defaults))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10234:            defaults = {**card_defaults,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10235:                        **svc.sampling_defaults, **sv
+c.shared}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10236:            names = {"repetition_penalty": "repeat_pe
+nalty", "penalty_last_n": "repeat_last_n"}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10237:            params = {names.get(k, k): v for k, v in
+defaults.items()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10461:            reuse, ignore, seed = req.get("cache_prom
+pt", True), req.get("ignore_eos", False), req.get("seed", 42)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10462:            if type(reuse) is not bool or type(ignore
+) is not bool or type(seed) is not int or seed < 0:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10463:                raise ValueError("invalid cache_promp
+t, ignore_eos or seed")
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10464:            ids = svc.tok.encode(text, parse_special=
+True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10465:            cancel = threading.Event()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10466:            self._watch_client(cancel)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10467:            with svc._turn(cancel):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10468:                svc.ensure_loaded()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10469:                engine = svc.engine
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10522:            # Raw clients may be resuming content aft
+er an already closed reasoning block.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10523:            thinking = thinking and prompt.rfind("<th
+ink>") > prompt.rfind(THINK_END)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10524:            bias_api.normalize(req.get("logit_bias"),
+ len(getattr(svc.tok, "tokens", ())) or None)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10525:            ids = svc.tok.encode(prompt, parse_specia
+l=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10526:            try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10527:                max_new = token_limit(req.get("max_to
+kens"), "max_tokens") or 0
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10528:            except (TypeError, ValueError):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10529:                raise ValueError("max_tokens must be
+a whole number")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10530:            bias_api.validate_request(req, svc.engine
+, len(getattr(svc.tok, "tokens", ())) or None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10707:            # OpenAI's streaming contract: with "stre
+am_options": {"include_usage": true} the usage rides in its own
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10708:            # last chunk, "choices": []. Clients and
+gateways read it there (LiteLLM ignores a usage that sits on the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10709:            # finish_reason chunk and recounts the to
+kens itself, too low). Without the option the chunk is unchanged.
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10710:            # A value that is not an object is ignore
+d (the spec allows an object or null): an exception here, after the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10711:            # headers are out, would end the stream w
+ith an empty 200.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10712:            stream_options = req.get("stream_options"
+)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10713:            split_usage = isinstance(stream_options,
+dict) and bool(stream_options.get("include_usage"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10714:            try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:10715:                for c in chunks:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11006:                prompt = req["prompt"]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11007:                if not isinstance(prompt, str):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11008:                    raise ValueError("prompt: a text"
+)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11009:                # parse_special (default true): false
+ reads control-token spellings in the text as plain
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11010:                # text, so a client that renders its
+own prompt can tokenize message text that cannot open a turn
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11011:                parse_special = req.get("parse_specia
+l", True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11012:                if not isinstance(parse_special, bool
+):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11013:                    raise ValueError("parse_special:
+true or false")
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11014:                ids = svc.tok.encode(prompt, parse_sp
+ecial=parse_special)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11015:            else:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11016:                # Match the OpenAI route's effective
+request settings. In particular, shared/config reasoning
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11017:                # defaults change the rendered prompt
+, and a forced tool call with thinking disabled is written
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11018:                # into the prompt before generation.
+Counting either request without these transformations gives
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11019:                # clients a prompt length different f
+rom the one the engine reads.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11032:                kw["add_generation_prompt"] = bool(re
+q.get("add_generation_prompt", True))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11033:                ids = svc.encode_prompt(messages, too
+ls, kw, store=False)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11034:                if force and kw.get("enable_thinking"
+, True) is False:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11035:                    ids = ids + svc.tok.encode(force,
+ parse_special=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11036:                images = images_of(messages)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11037:                if images:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11038:                    ids, _ = svc.expand_image_tokens(
+images, ids, count_only=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11039:            self._json(200, {"count": len(ids), "toke
+ns": ids,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11040:                             "max_model_len": svc.rep
+orted_ctx(), "token_strs": None})
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11376:    extra = [*(effort_end or []), *loop_think_id_args
+(cfg, exe, tok)]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11377:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11378:        return StrataEngine(exe, engine_args(cfg, exe
+) + extra, cwd=cfg.get("cwd"), log=cfg.get("log"), env=env, lazy=lazy,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11379:                            retry_args=mtp_retry_args
+(cfg, exe, extra or None), retry_vram_args=nodraft_retry_args(cfg, exe, extra or None),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11380:                            inkling=inkling_kind.is_i
+nkling(cfg), muse=muse_kind.is_muse(cfg))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11381:    except Exception as e:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11382:        if not isinstance(fb, dict) or not fb.get("ex
+e"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11383:            raise
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11384:        msg = str(e).strip()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11394:            except OSError:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11395:                pass
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11396:        print(f"[strata] The all-cards split engine c
+ould not start ({why}). Starting the normal layer split instead.", flush=True)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11397:    cfg2 = {k: v for k, v in cfg.items() if k not in
+SPLIT_KEYS + ("exe", "args", "env", "layer_split", "replicas", "user_args", "drafting")}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11398:    cfg2.update(fb)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11399:    cfg2 = with_component_engine(cfg2)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11400:    if engine_component.is_reference(cfg2["exe"]):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11401:        exe2 = _component_exe(cfg2["exe"], cfg2)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11402:    else:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11406:    effort2 = effort_end_args(cfg2, exe2, tok)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11407:    extra2 = [*(effort2 or []), *loop_think_id_args(c
+fg2, exe2, tok)]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11408:    engine = StrataEngine(exe2, engine_args(cfg2, exe
+2) + extra2, cwd=cfg2.get("cwd"), log=cfg2.get("log"), env=env2, lazy=lazy,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11409:                          retry_args=mtp_retry_args(c
+fg2, exe2, extra2 or None), retry_vram_args=nodraft_retry_args(cfg2, exe2, extra2 or None),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11410:                          inkling=inkling_kind.is_ink
+ling(cfg2), muse=muse_kind.is_muse(cfg2))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11411:    engine.info["split_fallback"] = True
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11412:    return engine
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11413:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11414:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11435:        try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11436:            engines[i] = StrataEngine(exe, engine_arg
+s(rc, exe) + effort_end, cwd=rc.get("cwd"), log=rc.get("log"),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11437:                                      env=child_env(r
+c, offline=offline), lazy=lazy, cpus=cpus[i] if cpus else None,
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11438:                                      retry_args=mtp_
+retry_args(rc, exe, effort_end), retry_vram_args=nodraft_retry_args(rc, exe, effort_end),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11439:                                      inkling=inkling
+_kind.is_inkling(rc), muse=muse_kind.is_muse(rc))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11440:        except BaseException as e:        # noqa: BLE
+001
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11441:            errors.append((i, e))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11442:    rc0 = rp.replica_cfg(cfg, 0, groups[0])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11443:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11486:    return eng
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11487:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11488:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11489:def start_split(cfg: dict, spec: dict, exe: str, effo
+rt_end: list[str], lazy: bool, *, offline: bool = False):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11490:    """Opt-in split serving (serve/split.py): a prefi
+ll engine and a decode engine, one card each, the same model and the
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11491:    same session settings.  Started one after the oth
+er, so a shared expert arena is filled once; the SplitEngine in
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11492:    front hands a long prompt from the first to the s
+econd."""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11493:    from serve import split as sp
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11494:    sp.check_cfg(cfg, spec)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11495:    arena, arena_note = sp.arena_path(cfg, spec)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11496:    work = sp.session_dir(spec)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11497:    print(f"[strata] split serving: the prompt is rea
+d on card {spec['prefill_gpu']}, the answer is made on card "
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11498:          f"{spec['decode_gpu']} (prompts with {spec[
+'min_prompt_tokens']}+ new tokens are handed over); {arena_note}",
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11499:          flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11500:    engines = {}
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11501:    try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11502:        for role in ("prefill", "decode"):
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11503:            rc = sp.role_cfg(cfg, spec, role)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11504:            if arena:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11505:                rc["args"] = list(rc["args"]) + ["--s
+hared-expert-arena", arena]
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11506:            if role == "prefill":
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11507:                warn_budget_over_ram(engine_args(rc,
+announce=False) if "args" in rc else [])
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11508:            engines[role] = StrataEngine(exe, engine_
+args(rc, exe) + effort_end, cwd=rc.get("cwd"), log=rc.get("log"),
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11509:                                         env=child_en
+v(rc, offline=offline), lazy=lazy, retry_args=mtp_retry_args(rc, exe, effort_end),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11510:                                         retry_vram_a
+rgs=nodraft_retry_args(rc, exe, effort_end), inkling=inkling_kind.is_inkling(rc),
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11511:                                         muse=muse_ki
+nd.is_muse(rc))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11512:    except BaseException:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11513:        for e in engines.values():
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11514:            try:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11517:                pass
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11518:        shutil.rmtree(work, ignore_errors=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11519:        raise
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11520:    return sp.SplitEngine(engines["prefill"], engines
+["decode"], min_tokens=spec["min_prompt_tokens"], work_dir=work,
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11521:                          arena_file=arena)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11522:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11523:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11524:def arch_from_tokenizer(arch, pre):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:11525:    return arch or ("hy4-flash" if pre == "hy_v4" els
+e None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12117:            tokens[i] = t
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12118:        merges = [m for m in (tpath / "merges.txt").r
+ead_text(encoding="utf-8").split("\n") if m]       # (a blank line is no merge)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12119:        types = json.loads((tpath / "token_type.json"
+).read_text())
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12120:        try:
+   # the pack's pre-tokenizer name and special ids
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12121:            tcfg = json.loads((tpath / "tokenizer.jso
+n").read_text(encoding="utf-8"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12122:        except (OSError, ValueError):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12123:            pass
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12124:        try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12125:            tok = ST.Tokenizer(tokens, merges, types,
+ tcfg.get("pre") or "qwen35", tcfg.get("special_ids") or None, normalizer=tcfg.get("normalizer"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12126:        except ST.UnknownPreTokenizer as e:
+   # a model with its own splitting rule: stop here, never split with another's
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12127:            ap.error(f"the model's tokenizer ({tpath}
+): {e}")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12128:    if a.engine == "strata" and not cfg.get("arch") a
+nd arch_from_tokenizer(None, tcfg.get("pre")):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12129:        cfg["arch"] = arch_from_tokenizer(None, tcfg.
+get("pre"))
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12130:        print(f"[strata] inferred model family {cfg['
+arch']} from the tokenizer; "
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12250:            raise SystemExit(f"[strata] config {e}")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12251:        from serve import split as split_mod
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12252:        try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12253:            split = split_mod.split_spec(cfg)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12254:            if split:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12255:                split_mod.check_cfg(cfg, split)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12256:        except split_mod.SplitConfigError as e:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12257:            raise SystemExit(f"[strata] config {e}")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12258:        refresh_qwen4_gguf_profile(cfg, env)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12285:    svc.offline = a.offline
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12286:    # Opt-in OpenCC Simplified<->Traditional output &
+ tool-display filter: --opencc / config "opencc" / $STRATA_OPENCC / opencc.txt.
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12287:    cfg_opencc = cfg.get("opencc")
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12288:    opencc_spec = (
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12289:        (a.opencc if a.opencc is not None else None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12290:        or (str(cfg_opencc) if isinstance(cfg_opencc,
+ str) and cfg_opencc.strip() else None)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12291:        or os.environ.get("STRATA_OPENCC", "")
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12292:        or ""
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12293:    ).strip()
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12294:    if not opencc_spec and cfg_opencc is not False:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12295:        try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12296:            opencc_spec = (ROOT / "serve/server_parts
+/opencc.txt").read_text(encoding="utf-8").strip()
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12297:        except OSError:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12298:            pass
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12299:    if opencc_spec and opencc_spec.lower() not in ("o
+ff", "none", "false", "0"):
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12300:        try:
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12301:            svc.opencc = open_converter(opencc_spec)
+> E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12302:            print(f"[strata] OpenCC output filter ·
+{opencc_spec}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12303:        except OpenCCError as exc:
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12304:            print(f"[strata] OpenCC output filter dis
+abled: {exc}", flush=True)
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12305:    svc.max_queue = max_queue
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12306:    svc.queue_timeout_s = float(queue_timeout) if que
+ue_timeout is not None else None
+  E:\AI\Applications\Strata\terminal\0.1.96\serve\server.py:12307:    if a.engine == "strata":
+   # the model card's sampling when nothing else is said (see MODEL_CARD_SAMPLING)
 
------ lines 1952-1985 -----
-1952: #: existing UD-Q4_K_XL install is complete); the Q5_1 table is the Q5_K_{S,M,XL} one and the Q8_0 table the Q6_K / Q6_K_XL / Q8_K_XL / Q8_0 one.  Byte-identical across the quants that share a type: one local name,
-1953: #: fetched from the first quant's folder.  The engine's PLE reader takes all three (engine/src/kernels/ngram.cpp kPleFormats); the fit rule counts the bigger table (qwen4_fit.gguf_ple_bytes).
-1954: GGUF_PLE_SHARDS = {
-1955:     "IQ4_NL": ("Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11_520_258_240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"),
-1956:     "Q5_1": ("Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf", 15_360_344_256, "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e", "UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf"),
-1957:     "Q8_0": ("Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf", 21_760_487_616, "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e", "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf"),
-1958: }
-1959: GGUF_DEFAULT_PLE = "IQ4_NL"
-1960:
-1961:
-1962: def gguf_ple_kind(build=None) -> str:
-1963:     """The PLE table type of a quant (a key of GGUF_PLE_SHARDS): IQ4_NL unless the row says otherwise."""
-1964:     return GGUF_QUANTS.get(build if build in GGUF_QUANTS else GGUF_BUILD, {}).get("ple", GGUF_DEFAULT_PLE)
-1965:
-1966:
-1967: #: 0.2.32 (owner): the PLE table a person may CHOOSE in place of a build's own one, on the rows that name it in "ple_options" (the kquants and GSQ-RCO-IQ3_S).  The table is the model's own (any Qwen4-35B-A3B
-1968: #: GGUF reads any of them); BF16 is the checkpoint's values at full precision: ISTA-DASLab's ngram/Qwen4-35B-A3B-ngram-BF16.gguf (GGUF_PLE_EXTRA["BF16"]: name, bytes, sha256, path) from their PUBLIC repo at this
-1969: #: revision.  `role`: the file role setup fetches it under (beside "shard2", the build's own table).  `mirrors`: other (repo, revision, path) that hold the SAME bytes (same size and SHA-256; a .part is continued
-1970: #: across them); none yet.  The engine reads BF16 on every backend (engine/src/kernels/ngram.cpp kPleFormats); no engine gate.
-1971: GGUF_PLE_OPTIONS = {"BF16": {"role": "ple_bf16", "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF", "revision": "57c1c9fe6aeb68330d48cbe970f17e514896ba88", "mirrors": ()}}
-1972: #: the run config's key for the choice, and the words of the choice (setup --ple default|bf16, the Terminal menu, the app's Models page): "default" = the build's own table, "bf16" = the full-precision one.
-1973: #: A config without the key means "default".  Changing it downloads only the table that is missing; the other one stays on the disk (Strata never deletes a model file by itself).
-1974: PLE_CHOICE_KEY = "qwen4_ple"
-1975: PLE_CHOICES = ("default", "bf16")
-1976: PLE_CHOICE_KIND = {"bf16": "BF16"}
-1977: PLE_CHOICE_LABELS = {"default": "Standard word table", "bf16": "Full-precision word table"}
-1978: #: THE one line of what the full-precision table buys (coordinator-approved text, 2026-12-14).  Measured (golden KL against BF16, lane QUANTS): GSQ-RCO-Q4_K_S 0.02146 with the Q8_0 table, 0.02033 with BF16 on CUDA (-5.3%; -1.6% on HIP)
-1979: #: GSQ-RCO-Q3_K_XXS 0.0982 / 0.0991 (no change).  One string: change it here when new builds are measured.
-1980: PLE_BF16_LINE = "Slightly closer to the original model on the larger builds (up to a few percent on Q4_K_S), no change on the smallest."
-1981: PLE_CHOICE_HINT = PLE_BF16_LINE
-1982: #: one plain line when this PC cannot keep the BF16 table in memory (the fit rule's "drive" with that table): it still runs, the table is read from the disk.  Recommend and warn, never hide or force.
-1983: #: Measured (lane QUANTS): read from the SSD, decoding is unchanged and reading a 1K-4K prompt is 21-23% slower; kept in RAM the table adds about 18 GB of RSS.  Never on a Mac: the Mac engine always reads
-1984: #: the table from the SSD and the M5 Max shows no cost (Q4_K_S decode 115 / 114 tok/s, prompt 3,206 / 3,028 tok/s).
-1985: PLE_BF16_STREAM_LINE = "On this PC it is read from the disk: replies start a little slower."
 
------ lines 2071-2104 -----
-2071:     if not gguf_ple_options(build):
-2072:         return []
-2073:     own = GGUF_PLE_SHARDS[gguf_ple_kind(build)]
-2074:     out = [{"id": "default", "label": PLE_CHOICE_LABELS["default"], "kind": gguf_ple_kind(build), "bytes": int(own[1])}]
-2075:     for word, kind in PLE_CHOICE_KIND.items():
-2076:         if kind in gguf_ple_options(build):
-2077:             out.append({"id": word, "label": PLE_CHOICE_LABELS[word], "kind": kind, "bytes": int(GGUF_PLE_EXTRA[kind][1])})
-2078:     return out
-2079: #: the files every quant shares, by role -> (local name, bytes, sha256).  Shard 2 (the PLE / n-gram table, IQ4_NL) is BYTE-IDENTICAL in all three quants: ONE local name and one download per folder (it keeps the
-2080: #: name it always had, so an existing UD-Q4_K_XL install is already complete); the picture reader is one file at the repo root; `mtp` is Unsloth's optional sidecar (the drafter is built, see GGUF_MTP_CHAIN).
-2081: #: `shard1` here is the DEFAULT build's (the old single-build name; gguf_files(build) swaps in another quant's).
-2082: GGUF_FILES = {
-2083:     "shard1": GGUF_QUANTS[GGUF_BUILD]["shard1"],
-2084:     "shard2": ("Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11_520_258_240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"),     # the PLE / n-gram table (IQ4_NL), the same bytes in every quant
-2085:     "mtp": ("mtp-Qwen4-35B-A3B-Q8_0.gguf", 2_006_805_984, "09ee7bbed8eb6e8108c4d5eadbfb34f24e899a74ebae65a6675e7b0d660d7cf6"),
-2086:     "mmproj": ("mmproj-BF16.gguf", 902_822_144, "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"),
-2087: }
-2088: #: earlier published Unsloth GGUF hashes (2026-12-04, HF rev 85a51187 / mirror rev 0cf55b45) whose bytes changed under the SAME file name and size when Unsloth updated blk.40 on 2026-12-07 (rev 252c8a4e).
-2089: #: For Unsloth builds, qwen4_split_gguf.py drops blk.40.* and the drafter comes from HF_REVISION, so blk.0..39 is byte-identical and an earlier shard 1 is accepted without re-downloading 17-40 GB.
-2090: GGUF_FILES_EARLIER = {
-2091:     "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": ("c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8",),
-2092:     "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf": ("513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c",),
-2093:     "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf": ("5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",),
-2094:     "Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf": ("763bd7a23d043d632ed6b98554fd29d9dfd9d2e89634c6bb805ddf1a3a4c954a",),
-2095:     "Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf": ("078773c03d4bbedf5461189204de507bb064c3b6e4cfab6b5b3a24a6d53e7b8d",),
-2096:     "Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf": ("fd55f4db710a8b485d1cbc9fdf251e3e66291c23b97c7215cd97f327687fa9c7",),
-2097:     "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf": ("e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76",),
-2098:     "mtp-Qwen4-35B-A3B-Q8_0.gguf": ("397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89",),
-2099: }
-2100: #: where a file is in the repo (the local name is the last part: every file lands beside the others).  Shard 2 is fetched from the UD-Q4_K_XL folder for every quant (identical bytes, one local name).
-2101: GGUF_REMOTE = {"shard1": GGUF_BUILD + "/" + GGUF_FILES["shard1"][0], "shard2": GGUF_BUILD + "/" + GGUF_FILES["shard2"][0], "mtp": "MTP/" + GGUF_FILES["mtp"][0], "mmproj": GGUF_FILES["mmproj"][0]}
-2102: #: extra disk the install needs beyond the download of the default build (see GGUF_QUANTS[...]["extra_gb"]): the trunk view 24.1 GB, the pack 0.78 GB and the MTP runtime
-2103: GGUF_INSTALL_EXTRA_GB = GGUF_QUANTS[GGUF_BUILD]["extra_gb"]
-2104: GGUF_TRUNK_VIEW = "trunk40.gguf"                             # written by tools/qwen4_split_gguf.py beside the shards
+PS C:\Users\sky12>
+PS C:\Users\sky12> "`n===== Python source files mentioning drafting ====="
 
------ lines 2112-2145 -----
-2112: GGUF_MTP_RT_FILE = "mtp-rt-blk40"
-2113: GGUF_MTP_RT_SIDECAR = "mtp-rt-sidecar"
-2114: MTP_SIDECAR_ENV = "STRATA_QWEN4_MTP_SIDECAR"
-2115: MTP_SIDECAR_CONFIG_KEY = "qwen4_mtp_sidecar"
-2116: MTP_SIDECAR_KINDS = ("rt", "gguf", "safetensors", "strata")
-2117: GGUF_MTP_FILE_TOOL = "tools/qwen4_mtp_rt.py"
-2118: GGUF_MTP_WORKDIR = "mtp-bf16"                                # the fetched tensors and the packed GGUF: temporary, removed once the runtime is built
-2119: GGUF_MTP_PACKED = "mtp-q8_0.gguf"
-2120: MTP_SPEC_CONFIG_KEY = "qwen4_mtp_spec"                       # the run config's K of `--spec K` (an int; setup and the launcher write it from the card, serve uses it, default 3)
-2121: MTP_MIN_P_CONFIG_KEY = "qwen4_mtp_min_p"                     # the run config's `--spec-min-p` with the drafter (a number in [0, 1]; setup writes none, default 0.5)
-2122: MTP_Q4_CONFIG_KEY = "qwen4_mtp_q4"                           # the run config's `--mtp-q4` word for the GGUF build's drafter (head | proj | all; setup writes none, SYCL keeps its measured pair)
-2123: MTP_DRAFT_VOCAB_CONFIG_KEY = "qwen4_draft_vocab"             # the run config's draft-vocabulary subset name for the drafter (en | latin | cjk | fr | cyrillic | arabic: drafting.VOCAB_FILES; setup writes none)
-2124: GGUF_SPLIT_TOOL = "tools/qwen4_split_gguf.py"
-2125: GGUF_MTP_TOOL = "tools/mtp_qwen4_rt.py"
-2126: GGUF_PACK_NAME = "pack-UD-Q4_K_XL"                           # the iq_pack output folder of the default build (data/packs/<tag>), the engine's --pack; gguf_pack_name(build) for the others
-2127: GGUF_PROFILE_FILE = "expert-profile-40x256.bin"              # a uniform 40-layer x 256-expert STRP profile (write_uniform_profile): tools/make_profile.py is hard-wired to 48 layers
-2128: #: the engine's start flags that Q4-GGUF ran the real model with (strata --serve --pack P --native T --native-dense-gguf T --ple-gguf SHARD2 --expert-profile F --expert-cache auto --prefill 4096
-2129: #: --max-context N --kv fp16 --vram-reserve-mib 512 --spec 2).  A native pack needs --spec >= 2 even for plain decode.  With MTP: --mtp <rt> --spec 4 --spec-min-p 0.5 in place of --spec 2.
-2130: GGUF_RUN_ARGS = ["--expert-cache", "auto", "--prefill", "4096", "--vram-reserve-mib", "512"]
-2131: HALO_GGUF_RUN_ARGS = ["--expert-cache", "auto", "--prefill", "auto", "--vram-reserve-mib", "512"]
-2132:
-2133:
-2134: #: R9700-DEC (0.2.34): the GGUF builds (GSQ-RCO, the K-quants, Unsloth UD) grow their K/V with the chat (--kv-grow) on HIP where the main route's .strata tiers do
-2135: #: (hip_main_kv_grow: Windows), without --kv-resident N (which turns --kv-grow off).  CUDA keeps the streamed K/V (--kv-resident at 64K+) for now: on an RTX 5070 Ti the
-2136: #: elastic or the whole 128K K/V decoded 14-24 % slower than --kv-resident 32768 at 0-16K (an engine item for 0.2.35); on an R9700 the elastic K/V is the fastest.  Before, no GGUF start had it on any backend, so the K/V took the whole --max-context up front (890M, GSQ-RCO-IQ3_S: 131072 against
-2137: #: 32768 cost prompt -7 %, writing -8 to -17 %).  The engine keeps it off by itself where it cannot run (no expert profile, --kv-resident N at 64K+, a layer split, --batch).
-2138: GGUF_KV_GROW_BACKENDS: tuple = ()
-2139: #: ... and on HIP only the TESTED card class: the Radeon 890M (gfx1150, UMA, Windows), GSQ-RCO-IQ3_S at 131072: prompt x1.15 / x1.37 at 4K / 16K, writing x1.11 / x1.14 / x1.13
-2140: #: at 0 / 4K / 16K against the 0.2.33 start.  A discrete R9700 (gfx1201, Windows), GSQ-RCO-Q4_K_S (fits, 10240 slots): writing x0.77 (0.1.83 engine) / x0.83 (lane-cell
-2141: #: scorer off) at 16K against --kv-resident 32768, prompt x1.05 (an engine item for 0.2.35: the GGUF route's elastic K/V at depth; the .strata main route on the same card
-2142: #: has no such cost), so discrete cards keep the 0.2.33 start.  Strix Halo (gfx1151) and the other integrated chips keep it too until each has its own A/B.
-2143: GGUF_KV_GROW_HIP_ARCHS = ("gfx1150",)
-2144:
-2145:
+===== Python source files mentioning drafting =====
+PS C:\Users\sky12> Get-ChildItem "$Strata\terminal\0.1.96" -Recurse -File -Filter "*.py" |
+>>     Select-String -Pattern "drafting|dflash2" |
+>>     Select-Object -First 80
 
------ lines 2184-2217 -----
-2184: def gguf_spec_args(k=None, min_p=None) -> list[str]:
-2185:     """The speculative flags of the GGUF build with the drafter: `--spec K --spec-min-p P` (P the config's qwen4_mtp_min_p when it is a number in [0, 1], else the 0.5 default)."""
-2186:     p = float(min_p) if isinstance(min_p, (int, float)) and not isinstance(min_p, bool) else None
-2187:     word = f"{p:g}" if p is not None and 0.0 <= p <= 1.0 else GGUF_SPEC_MIN_P
-2188:     return ["--spec", str(int(k) if k else GGUF_SPEC_DEFAULT_K), "--spec-min-p", word]
-2189: GGUF_ABOUT = "Unsloth's UD-Q4_K_XL GGUF of the model, community-supported (the same engine reads it); setup prepares it for the engine, which takes a few minutes"
-2190:
-2191:
-2192: # ---- the Mac install of the .strata tiers (Q4-METAL, INT #36): the tier's dense half is converted to a qwen4exp GGUF, the routed experts stay in the .strata (read through the key qwen4exp.strata_experts),
-2193: #: and the engine is `strata` (Metal).  Everything is made once, under the tier's own folder D = <models>/qwen4-35b-a3b/metal/<tier>/:
-2194: #:   D/<Tier>.gguf            qwen4_strata_to_gguf.py --strata <Tier>.strata --hf-dir D/hf --ple-gguf <PLE> --out D/<Tier>.gguf   (the .strata must stay where it is: its path is in the GGUF)
-2195: #:   D/mtp/mtp-q2_0.gguf      qwen4_mtp_strata_to_gguf.py --strata MTP.strata --out D/mtp/mtp-q2_0.gguf   and the folder D/mtp/rt (the engine reads the GGUF next to the rt folder it is given)
-2196: #:   D/pack/                  iq_pack.py --gguf D/<Tier>.gguf --out D/pack --compat-bf16, then qwen4_strata_pack_fix.py D/pack
-2197: #:   D/profile.bin            the neutral 40 x 256 expert profile (the same STRP bytes as write_uniform_profile)
-2198: #:   D/hf/                    the layout the converter reads: tokenizer-compat/{tokenizer.json, tokenizer_config.json, chat_template.jinja} and generation_config.json
-2199: #:   D/vision/mmproj-Qwen4-35B-A3B-Vision.gguf   qwen4_vision_strata_to_gguf.py --strata Qwen4-35B-A3B-Vision.strata --out <that file> (about 1 s, 0.9 GB, tensor-identical to Unsloth's mmproj-BF16.gguf, so the
-2200: #:                            existing picture reader takes it: the config's "vision" section {exe: strata-vision, mmproj, model: D/<Tier>.gguf, gpu: true} and a bare --vision in the engine args)
-2201: METAL_TOOLS = {"to_gguf": "tools/qwen4_strata_to_gguf.py", "mtp_to_gguf": "tools/qwen4_mtp_strata_to_gguf.py", "pack_fix": "tools/qwen4_strata_pack_fix.py", "iq_pack": "tools/iq_pack.py",
-2202:                "vision_to_gguf": "tools/qwen4_vision_strata_to_gguf.py"}
-2203: METAL_VISION_GGUF = "mmproj-Qwen4-35B-A3B-Vision.gguf"
-2204: METAL_SUBDIR = "metal"                                       # <models>/qwen4-35b-a3b/metal/<tier>/
-2205: METAL_MTP_GGUF = "mtp-q2_0.gguf"
-2206: METAL_PROFILE_FILE = "profile.bin"
-2207: #: the engine's start line on a Mac (Q4-METAL): strata --pack D/pack --native D/<Tier>.gguf --native-dense-gguf D/<Tier>.gguf --ple-gguf <PLE> --expert-profile D/profile.bin --expert-cache 64
-2208: #: --mmap-experts --prefill auto --spec 2 [--mtp D/mtp/rt] --max-context N; the environment below is part of the recipe (measured on an M5 Max).
-2209: METAL_RUN_ARGS = ["--expert-cache", "64", "--mmap-experts", "--prefill", "auto"]
-2210: METAL_SPEC_ARGS = ["--spec", "2"]
-2211: METAL_ENV = {"STRATA_METAL_STREAM": "0", "STRATA_HC_Q8": "0", "STRATA_PREFILL_CPU_SHARE": "0"}
-2212: #: the tokenizer files the converter reads, by name, and where each sits in its HF directory (the repo's tokenizer/ folder is flat, the converter wants tokenizer-compat/ for three of them)
-2213: HF_DIR_LAYOUT = {"tokenizer.json": "tokenizer-compat/tokenizer.json", "tokenizer_config.json": "tokenizer-compat/tokenizer_config.json",
-2214:                  "chat_template.jinja": "tokenizer-compat/chat_template.jinja", "generation_config.json": "generation_config.json"}
-2215:
-2216:
-2217: def metal_paths(models_folder, build: str) -> dict:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:946:        "dflash2": inkling_family.DFLASH2_FILE,
+# the one drafter: fetched beside the model (no DSpark file, no mtp.safetensors)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:960:        "dflash2": inkling_family.DFLASH2_FILE,
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:1197:#: THE line of an optional draft-layer step that failed: the in
+stall goes on without drafting (never "Setup stopped" before an "All set").
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:1198:QWEN4_DRAFT_OFF = "the draft layer could not be prepared: draft
+ing is off; run setup again to retry"
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:5081:# at long context on RDNA 3.5 / 4: on the Radeon 890M (Qwen4 GS
+Q-RCO-IQ3_S, main strata, DFlash2) decode 28.1 / 28.9 -> 39.0 / 40.4 tok/s
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:8446:    `--mtp off` also writes the app's own switch ("mtp": false)
+, which serve reads at every start; a run with no --mtp word is Drafting Auto (the default) and clears that switch, so
+Off -> Auto works from a host that
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:8482:def nemochonk_off_cleaner(a, drafting_on: bool):
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:8486:        if not drafting_on:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:8629:    if _CUSTOM["family"] == "hy4-flash" and cfg.get("drafting")
+ != "off":
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:8630:        cfg["drafting"] = "auto"                       # the dr
+after is used while it helps and left off when it does not (hy4_kind: auto means the family's default)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:9608:        inkling_dflash2_for_config(a, cfg)                  # t
+he DFlash 2 drafter beside an Inkling .strata model (an update brings it to an install that predates it)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:9711:        from strata_control import drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:9712:        refresh_dflash2_vocab(drafting.data_dir_of(cfg["args"])
+, cfg.get("draft_vocab", "cjk"))
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10185:    (strata_control/drafting.py choice_of, the one `strata lau
+nch` and the app use), not a copy of it. "dflash2" when Auto means DFlash2 on this
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10186:    computer and the MTP layer is not on disk yet, so the ~5 G
+B MTP download is skipped and the 1.2 GB DFlash2 drafter is fetched instead (a P100 got the
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10187:    5 GB layer from setup while the Terminal's Auto picks DFla
+sh2 there). None in every other case: the MTP layer is already here (nothing to save), a
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10189:    the engine's DFlash2 refuses ("it needs a native pack", #7
+090): Auto is the MTP then, and the layer is fetched. Never raises."""
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10193:        from strata_control import drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10194:        backend, archs = drafting.hardware_for("hip" if hip el
+se "cuda")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10195:        pick = drafting.choice_of("auto", model_name=f"{fam['n
+ame']}-{model.lower()}", family=family, backend=backend, archs=archs,
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10197:        return "dflash2" if pick == "dflash2" else None
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10202:def fetch_dflash2_drafter(data: Path, fam: dict, model: str, h
+ip: bool, gpu: dict) -> bool:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10203:    """Make the DFlash2 drafter (about 1.2 GB, resumable, chec
+ked) exist under `data`, as `strata drafting fetch` does (drafting_fetch.ensure_for).
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10206:        from strata_control import drafting, drafting_fetch
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10207:        backend, archs = drafting.hardware_for("hip" if hip el
+se "cuda")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10216:        out = drafting_fetch.ensure_for(data, model_name=f"{fa
+m['name']}-{model.lower()}", backend=backend, archs=archs, progress=show,
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10220:            warn("the DFlash2 drafter could not be fetched (no
+ answer from the network): fetching the MTP draft layer instead")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10225:        warn(f"the DFlash2 drafter could not be fetched ({e}):
+ fetching the MTP draft layer instead")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10229:def provide_dflash2_vocab(data: Path, choice: str = "cjk") ->
+None:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10230:    """A DFlash2-only install has no MTP folder to hold the dr
+aft vocabulary: it is kept beside the DFlash2 pack (strata_control/drafting.py provide_vocab), as the subset the person
+ chose
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10232:    from strata_control import drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10233:    if drafting.provide_vocab(data, choice or "cjk") is None:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10234:        warn("the draft vocabulary file (data/draft_vocab.bin)
+ is missing from this Strata folder, so DFlash2 cannot start; update Strata")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10237:def refresh_dflash2_vocab(data: Path | None, choice: str = "cj
+k") -> None:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10238:    """The DFlash2 copy of the draft subset (beside its pack)
+follows the person's choice too, when that copy exists: an update, a start and setup run again keep or apply the
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10239:    choice for a DFlash2-only install, which has no MTP folder
+ for refresh_draft_vocab to work on."""
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10242:    from strata_control import drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10243:    if drafting.vocab_target(data).is_file():
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10244:        drafting.refresh_vocab(data, choice or "cjk")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10283:    from strata_control import drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10284:    data = drafting.data_dir_of(args)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10285:    if data is not None:                                  # th
+e DFlash2 copy, once per data folder, the config used last first like the MTP folder below
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10286:        dkey = ("dflash2", os.path.normcase(os.path.abspath(da
+ta)))
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10289:            refresh_dflash2_vocab(data, cfg.get("draft_vocab",
+ "cjk"))
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10491:INTEL_FAST_MIN_RAM_GB = 32            # IQ2_XS / IQ3_S with th
+e DFlash2 drafter on an Intel Arc (the default since 2026-12-03): QFN-B70's B70 box with 32 GB: free RAM down to 10.6 G
+iB (IQ2_XS) and 6.2 GiB (IQ3_S, commit 44 GiB): said, not refused
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10573:    from strata_control import drafting as _drafting
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10575:    if model in ("IQ2_XS", "IQ3_S") and family in ("qwen", "co
+der") and not _drafting.INTEL_PLAIN_BY_DEFAULT and _ram and _ram < INTEL_FAST_MIN_RAM_GB:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10576:        warn(f"this computer has {_ram:.0f} GB of RAM: {model}
+ with the fast drafter (DFlash2) on an Intel Arc needs about {INTEL_FAST_MIN_RAM_GB} GB; with less it may run slowly or
+ not start. "
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:10577:             "Choose drafting Off for the plain mode, which ne
+eds less.")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12052:           "log": str(home() / f"strata-{tag.lower()}.log"), "
+lib_dirs": lib_dirs, "port": port, "drafting": "off",
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12220:    """Did the person ask for the draft layer by name (`--mtp
+on`, `--drafting mtp|on`)?  Auto and no word are not a request to download it."""
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12221:    return mtp_mode == "on" or str(getattr(a, "drafting", None
+) or "").strip().lower() in ("mtp", "on")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12225:    """The owner rule (0.2.28): the draft layer is downloaded
+by a FRESH download of a model, or when the person names it (Drafting MTP); a Load / Prepare / Use-my-files Start of a
+model whose main files are
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12226:    already on the disk with Drafting Auto never fetches it (t
+he model starts without drafting, the Drafting menu offers it).  True = leave the fetch out.
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12233:    """0.2.32: a Load / Prepare of a .strata tier on the main
+route whose draft layer file is missing fetches it when Drafting Auto means the MTP on this card (qwen4_fit.mtp_auto_on
+).
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12235:    without drafting for good.  Never for the person's own fol
+der (Use my files: nothing is downloaded there), never for Off or an explicit choice (those have their own path)."""
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12240:QWEN4_MTP_REPAIR_LINE = "  The draft layer (MTP) is missing; d
+ownloading it once ({gb:.2f} GB): Drafting Auto uses it on this card."
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:12244:    say(f"  Draft layer not downloaded; turn Drafting to MTP t
+o download it ({gb:.1f} GB).")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:13312:    """The draft layer of a UD build on a Mac (Q4-METAL2, M5 M
+ax, released engine 0.1.74: greedy-identical to no drafting, 1.45-1.8x faster): the .strata tiers' Metal layout.  MTP.s
+trata (0.38 GB, fetched with
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:13315:    checks it.  A failed explicit sidecar stops setup; a faile
+d default leaves drafting off."""
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:13587:           "log": str(home() / f"strata-{tag.lower()}.log"), "
+lib_dirs": lib_dirs, "port": port, "drafting": "off",
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:14143:           "arch": fam["arch"], "log": str(home() / f"strata-{
+tag.lower()}.log"), "lib_dirs": lib_dirs, "port": port, "drafting": "off", "backend": "metal", "env": dict(qwen4_family
+.METAL_ENV),
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:14667:        "drafting": "off",
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:14996:           "log": str(home() / f"strata-{tag.lower()}.log"), "
+lib_dirs": lib_dirs, "port": port, "drafting": hy4_family.DEFAULT_DRAFTER}
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15172:        s.mtp, s.drafting, s.dfly_model = "off", "off", None
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15174:        s.mtp, s.drafting = "on", "mtp"
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15182:    ok(f"context: {s.context:,} tokens; K/V {s.kv}; drafting {
+s.drafting}; pictures {s.vision}; expert pool {s.expert_vram} GiB")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15466:def inkling_fetch_dflash2(a, folder: Path, own: bool) -> Path
+| None:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15467:    """The DFlash 2 drafter's weights (dflash2.safetensors) be
+side an Inkling model (a .strata pack or a GGUF): DFlash 2 is the only drafter of every Inkling build, and without
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15470:    name = inkling_family.DFLASH2_FILE
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15505:def inkling_dflash2_for_config(a, cfg: dict) -> Path | None:
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15520:    return inkling_fetch_dflash2(a, model.parent, own)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15608:            warn("Drafting does not run yet when the layers ar
+e split across several NVIDIA cards, so it decodes without it (#6741). "
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15672:    want_drafter = drafter_asked != "off"
+     # DFlash 2 is the only drafter (--drafter dflash2 / dspark / none of them all mean "on")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15689:        drafter = [inkling_family.DFLASH2_FILE] if want_drafte
+r else []      # the DFlash 2 sidecar of every build (setup fetches it after the model; a failed fetch is not an error)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15720:            sidecar = inkling_fetch_dflash2(a, folder, own)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15722:                warn(f"no {inkling_family.DFLASH2_FILE} beside
+ the model: it runs without a drafter. Put the file ({inkling_family.size_of(inkling_family.DFLASH2_FILE):,} bytes) nex
+t to the model to turn drafting on")
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15740:            sidecar = inkling_fetch_dflash2(a, folder, own)
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15753:    # Drafting is DFlash 2 and nothing else, and needs its fil
+e beside the model (no file = no drafter). It follows a measured probe at the first start of this placement
+E:\AI\Applications\Strata\terminal\0.1.96\setup.py:15754:    # ("auto", inkling_probe.py) unless the person asked (--dr
+after dflash2 / off). A slightly different answer is accepted, a loss in speed is not (owner, 11-23).
 
------ lines 2236-2269 -----
-2236:     return out
-2237:
-2238:
-2239: def metal_vision_section(reader, paths: dict, max_tokens: int) -> dict:
-2240:     """The run config's "vision" section of a Mac tier: the picture reader program `strata-vision` of the engine package, the mmproj converted from Vision.strata, the converted model (opened vocab-only)
-2241:     and the Metal tower on (`gpu`: true is the Mac build's default)."""
-2242:     return {"exe": str(reader), "mmproj": str(paths["mmproj"]), "model": str(paths["gguf"]), "gpu": True, "max_tokens": int(max_tokens)}
-2243:
-2244:
-2245: # ---- the main-engine (`strata`) route for `.strata` tiers on CUDA / HIP / SYCL (every tier since 0.2.34; the engine declares capability "strata_on_main") ----
-2246: #: Everything is prepared once under D = <models>/qwen4-35b-a3b/main/<tier>/:
-2247: #:   D/<Tier>.gguf            qwen4_strata_to_gguf.py (Q4S_ROT=0, un-rotated dense GGUF + qwen4exp.strata_experts pointing at <Tier>.strata)
-2248: #:   D/pack/                  iq_pack.py --compat-bf16, then qwen4_strata_pack_fix.py D/pack --q4s --strata <Tier>.strata (native_experts.txt v6)
-2249: #:   D/profile.bin            calibrated hot-expert STRP v1 profile (CALIBRATED_PROFILE_FILE or .strata expert_hot_order, uniform fallback)
-2250: #:   D/mtp/rt/                qwen4_mtp_strata_rt.py --strata MTP.strata --out D/mtp/rt (dense.bin/dense.txt + experts.txt format=q4s, zero experts.bin copy)
-2251: #:   D/vision/mmproj-...gguf  qwen4_vision_strata_to_gguf.py --strata Vision.strata --out D/vision/mmproj-Qwen4-35B-A3B-Vision.gguf
-2252: MAIN_SUBDIR = "main"
-2253: MAIN_TOOLS = {**METAL_TOOLS, "mtp_rt": "tools/qwen4_mtp_strata_rt.py"}
-2254: MAIN_ENV = {"STRATA_PREFILL_CPU_SHARE": "auto"}
-2255: MAIN_RUN_ARGS = ["--ple-io", "direct", "--expert-cache", "auto", "--kv-grow", "--prefill", "4096"]
-2256: #: AMD-ONE item 6 (0.2.33): the hip main route starts WITHOUT --kv-grow.  With it, starts on an RX 7900 XT ended with a GPU memory fault ("hipMemMap failed: an illegal
-2257: #: memory access"): 1 run in 33 at the default grow step, 1 to 4 runs in 15 when the K/V grows often (STRATA_KV_GROW_INIT=1024 STEP=512): the first write into a K/V chunk the
-2258: #: engine has just mapped (hipMemMap + hipMemSetAccess both succeeded) faults, the same symptom engine/src/core/layer.cpp documents on the R9700.  Not a race (it stays with
-2259: #: AMD_SERIALIZE_KERNEL=3 / AMD_SERIALIZE_COPY=3), not the trim, the expert cache's adapt or the SDMA engine, and no in-engine workaround tried cured it (map every pool first,
-2260: #: set access again, device syncs): a ROCm virtual-memory issue.  Without --kv-grow: 0 faults in 27 runs.  The price (the K/V is allocated for the whole context up front, so
-2261: #: the expert cache is smaller): R9700 Ultra decode x0.934, prompt x0.92 (10079 against 10240 expert slots); Strix Halo Ultra decode x1.011, 4K prompt x0.961; RX 7900 XT Compact equal.
-2262: HIP_MAIN_NO_KV_GROW = True
-2263: #: R9700-DEC (0.2.34): Windows keeps --kv-grow on the hip main route.  On a Windows R9700 (driver 32.0.31044.16, the desktop on the card) the elastic K/V grew and gave its
-2264: #: slots back in 16 of 16 fresh starts (short -> 16K -> short -> 32K -> short -> 4K, Ultra, also with STRATA_KV_GROW_INIT=1024 STEP=512), and in 10 of 10 on a Radeon 890M
-2265: #: (GFX1150, up to 30K), no fault; Ultra decode d0 / d4k 162.6 / 166.9 against 150.8 / 154.8 tok/s (9011 against 8262 expert slots), golden within margins (top-1 0.97760
-2266: #: against 0.97726, KL 0.015011 against 0.015325).  Every Windows hip main-route card gets it (no per-arch rule).
-2267: HIP_MAIN_KV_GROW_PLATFORMS = ("win32",)
-2268: #: R9700-DEC (0.2.34): Linux gets it back on the TESTED class only, and only with an engine that has the Linux HIP grow order (components 0.1.84: layer.cpp pool_grow zeroes only the
-2269: #: arrays that must start at zero; generate.cpp kvg_ensure syncs and uploads the expert residency table before the expert chunks are unmapped).  RX 7900 XT (gfx1100), Balanced, AMD-ONE
 
------ lines 2763-2796 -----
-2763:         return w, None
-2764:     if w in KV_CHOICES[loop_source(build)]:                  # a format of this source that its engine (or this backend) does not take yet
-2765:         return default, f"--kv {w}: the engine for this build does not take that K/V format yet, so {default} is used"
-2766:     return default, f"--kv {w} is not a K/V format of this build (choose {', '.join(choices)}): {default} is used"
-2767:
-2768:
-2769: def is_gguf_build(build) -> bool:
-2770:     return build in GGUF_BUILDS
-2771:
-2772:
-2773: def _quant(build) -> str:
-2774:     """The quant a caller means: an unknown or empty build is the default GGUF build (the old single name)."""
-2775:     return build if build in GGUF_QUANTS else GGUF_BUILD
-2776:
-2777:
-2778: def gguf_files(build=None) -> dict:
-2779:     """role -> (local name, bytes, sha256) of one quant: the shared files plus that quant's shard 1."""
-2780:     out = dict(GGUF_FILES)
-2781:     q = _quant(build)
-2782:     if q != GGUF_BUILD:
-2783:         out["shard1"] = GGUF_QUANTS[q]["shard1"]
-2784:     out["shard2"] = GGUF_PLE_SHARDS[gguf_ple_kind(q)][:3]          # the PLE table of this quant (IQ4_NL / Q5_1 / Q8_0: not the same file in every quant)
-2785:     for kind in gguf_ple_options(q):                                 # a table the person may choose in its place (the kquants, GSQ-RCO-IQ3_S: "ple_bf16")
-2786:         out[GGUF_PLE_OPTIONS[kind]["role"]] = GGUF_PLE_EXTRA[kind][:3]
-2787:     return out
-2788:
-2789:
-2790: def gguf_earlier_shas(build=None, role="shard1") -> tuple[str, ...]:
-2791:     """Earlier published SHA-256 values accepted for one role of a Qwen4 GGUF build (Unsloth's 2026-12-04 shard 1 whose blk.0..39 trunk is byte-identical to 2026-12-07).  Empty for GSQ-RCO shard 1 (which upgrades blk.40 via mtp_patch) and for unchanged shared files."""
-2792:     q = _quant(build)
-2793:     if q in GSQ_BUILDS and role == "shard1":
-2794:         return ()
-2795:     entry = gguf_files(q).get(role)
-2796:     if not entry:
-
------ lines 2879-2912 -----
-2879:     """Arguments for tools/qwen4_mtp_rt.py when packing an explicit standalone MTP sidecar file."""
-2880:     if kind == "gguf":
-2881:         return ["--gguf", str(path), "--out", str(out_dir), "--experts", "native"]
-2882:     if kind == "safetensors":
-2883:         return ["--safetensors", str(path), "--out", str(out_dir), "--experts", "q8_0"]
-2884:     raise ValueError(f"MTP sidecar kind {kind!r} does not need qwen4_mtp_rt.py packing")
-2885:
+PS C:\Users\sky12>
