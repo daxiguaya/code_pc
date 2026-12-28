@@ -1,211 +1,631 @@
-PS C:\Users\sky12> $roots = @(
->>     "E:\AI\Applications\Strata",
->>     "E:\AI\Data\OpenWebUI"
->> )
+PS C:\Users\sky12> $base = "E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui"
 PS C:\Users\sky12>
-PS C:\Users\sky12> $files = Get-ChildItem $roots -Recurse -File -ErrorAction SilentlyContinue |
->>     Where-Object {
->>         $_.Extension -in ".py", ".json", ".yaml", ".yml", ".toml", ".js", ".ts" -and
->>         $_.FullName -notmatch '\\(site-packages|Lib\\|__pycache__|cache|huggingface)\\'
->>     }
+PS C:\Users\sky12> Write-Host "`n========== images.py：调用入口 =========="
+
+========== images.py：调用入口 ==========
+PS C:\Users\sky12> Select-String `
+>>     -Path "$base\routers\images.py" `
+>>     -Pattern "comfyui_create_image|comfyui_edit_image" `
+>>     -Context 15,25
+
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:28:from open_webui.events import E
+VENTS, publish_event
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:29:from open_webui.internal.db imp
+ort get_async_session
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:30:from open_webui.models.chats im
+port Chats
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:31:from open_webui.models.config i
+mport Config
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:32:from open_webui.models.files im
+port Files
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:33:from open_webui.retrieval.web.u
+tils import assert_identity_encoding, get_ssrf_safe_session, validate_url
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:34:from open_webui.routers.files i
+mport get_file_content_by_id, get_max_file_size_bytes, upload_file_handler
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:35:from open_webui.utils.access_co
+ntrol import has_permission
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:36:from open_webui.utils.audit imp
+ort set_audit_model
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:37:from open_webui.utils.auth impo
+rt get_admin_user, get_verified_user
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:38:from open_webui.utils.headers i
+mport get_headers_and_cookies
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:39:from open_webui.utils.images.co
+mfyui import (
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:40:    ComfyUICreateImageForm,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:41:    ComfyUIEditImageForm,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:42:    ComfyUIWorkflow,
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:43:    comfyui_create_image,
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:44:    comfyui_edit_image,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:45:    comfyui_upload_image,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:46:)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:47:from open_webui.utils.images.co
+nnections import (
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:48:    DEFAULT_GEMINI_IMAGE_MODEL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:49:    DEFAULT_OPENAI_IMAGE_MODEL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:50:    IMAGE_CONNECTIONS_CONFIG_KE
+Y,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:51:    IMAGE_EDIT_DEFAULT_MODEL_CO
+NFIG_KEY,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:52:    IMAGE_GENERATION_DEFAULT_MO
+DEL_CONFIG_KEY,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:53:    get_image_model_ref,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:54:    get_image_models,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:55:    get_openai_connection_model
+s,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:56:    normalize_image_connection,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:57:    resolve_image_model,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:58:)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:59:from open_webui.utils.json_code
+c import JSONCodec
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:60:from open_webui.utils.session_p
+ool import get_session
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:61:from open_webui.utils.validate
+import IMAGE_FORMATS
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:62:from PIL import Image, ImageOps
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:63:from pydantic import BaseModel,
+ ConfigDict
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:64:from sqlalchemy.ext.asyncio imp
+ort AsyncSession
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:65:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:66:log = logging.getLogger(__name_
+_)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:67:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:68:# An image can lie as easily as
+ it can illuminate. Let what
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:69:# is generated here be honest a
+bout what it shows.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:776:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:777:            if form_data.negat
+ive_prompt is not None:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:778:                data['negative
+_prompt'] = form_data.negative_prompt
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:779:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:780:            form_data = ComfyU
+ICreateImageForm(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:781:                **{
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:782:                    'workflow'
+: ComfyUIWorkflow(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:783:                        **{
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:784:                            'w
+orkflow': connection_config.get('workflow') or '',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:785:                            'n
+odes': connection_config.get('nodes') or [],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:786:                        }
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:787:                    ),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:788:                    **data,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:789:                }
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:790:            )
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:791:            res = await comfyu
+i_create_image(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:792:                model,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:793:                form_data,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:794:                str(uuid.uuid4
+()),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:795:                connection['ur
+l'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:796:                connection['ke
+y'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:797:            )
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:798:            log.debug('res: %s
+', res)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:799:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:800:            images = []
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:801:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:802:            for image in res['
+data']:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:803:                headers = None
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:804:                if connection[
+'key']:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:805:                    headers =
+{'Authorization': f'Bearer {connection["key"]}'}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:806:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:807:                image_data, co
+ntent_type = await get_image_data(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:808:                    image['url
+'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:809:                    headers,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:810:                    trusted_ba
+se_url=connection['url'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:811:                )
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:812:                _, image_file
+= await upload_image(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:813:                    request,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:814:                    image_data
+,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:815:                    content_ty
+pe,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:816:                    {**form_da
+ta.model_dump(exclude_none=True), **metadata},
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1266:                **({'height':
+ height} if height is not None else {}),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1267:                **({'n': form
+_data.n} if form_data.n else {}),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1268:            }
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1269:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1270:            form_data = Comfy
+UIEditImageForm(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1271:                **{
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1272:                    'workflow
+': ComfyUIWorkflow(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1273:                        **{
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1274:                            '
+workflow': connection_config.get('edit_workflow') or '',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1275:                            '
+nodes': connection_config.get('edit_nodes') or [],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1276:                        }
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1277:                    ),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1278:                    **data,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1279:                }
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1280:            )
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1281:            res = await comfy
+ui_edit_image(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1282:                model,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1283:                form_data,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1284:                str(uuid.uuid
+4()),
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1285:                connection['u
+rl'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1286:                connection['k
+ey'],
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1287:            )
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1288:            log.debug('res: %
+s', res)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1289:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1290:            image_urls = set(
+)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1291:            for image in res[
+'data']:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1292:                image_urls.ad
+d(image['url'])
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1293:            image_urls = list
+(image_urls)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1294:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1295:            # Prioritize outp
+ut type URLs if available
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1296:            output_type_urls
+= [url for url in image_urls if 'type=output' in url]
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1297:            if output_type_ur
+ls:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1298:                image_urls =
+output_type_urls
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1299:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1300:            log.debug('Image
+URLs: %s', image_urls)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1301:            images = []
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1302:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1303:            for image_url in
+image_urls:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1304:                headers = Non
+e
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1305:                if connection
+['key']:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\images.py:1306:                    headers =
+ {'Authorization': f'Bearer {connection["key"]}'}
+
+
 PS C:\Users\sky12>
-PS C:\Users\sky12> $files | Select-String -Pattern `
->>     '127\.0\.0\.1:8188',
->>     'localhost:8188',
->>     'ComfyUI',
->>     '/prompt',
->>     '/history/',
->>     'websocket',
->>     'unload_models' |
->>     Select-Object Path, LineNumber, Line |
->>     Format-List
+PS C:\Users\sky12> Write-Host "`n========== comfyui.py：执行函数 =========="
 
+========== comfyui.py：执行函数 ==========
+PS C:\Users\sky12> Select-String `
+>>     -Path "$base\utils\images\comfyui.py" `
+>>     -Pattern "^async def |^def |/prompt|/history|/ws|/view" `
+>>     -Context 5,12
 
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\setup.py
-LineNumber : 528
-Line       :     # the quality yardstick and the decode/prompt numbers in docs/QUANTS.md), so it is no longer NVIDIA-on
-             ly (#429).
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 6005
-Line       :     "docs/PROMPT_CACHE_TAIL.md:40"
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 6415
-Line       :     "docs/PROMPT_CACHE_TAIL.md:39"
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 24462
-Line       :     "docs/history/apps/host/docs/design-improvements-2026-10-05.md:553",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 24463
-Line       :     "docs/history/apps/host/docs/design-improvements-2026-10-05.md:922",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 24464
-Line       :     "docs/history/apps/host/docs/README-historical.md:96",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 24465
-Line       :     "docs/history/apps/host/docs/README-historical.md:102",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 24466
-Line       :     "docs/history/apps/host/docs/plans/02-models.md:219"
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 51901
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 51907
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 52092
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 52098
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 52262
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 52295
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 53240
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 53246
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 65226
-Line       :      "file": "engine/src/hy4flash_gguf/pgemm/prompt_gemm.cu",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71843
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71849
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71882
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71915
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71921
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71927
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71933
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71966
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 71972
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72005
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72038
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72044
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72077
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72110
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72116
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72149
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72155
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72188
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72210
-Line       :    "note": "[auto] tunable with a built-in default 4 (metal/src/engine/prompt_chain.inc:83)",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72221
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72227
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 72260
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 74074
-Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
-LineNumber : 97307
-Line       :    "note": "SYCL Qwen4 BMG fused QSA decode/prompt A/B knob (#9210)",
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
-LineNumber : 3
-Line       : The runner sends the frozen requests of bench/prompts/standard-v1 to a Strata server through streaming cha
-             t completions, in the
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
-LineNumber : 150
-Line       :         raise CorpusError("the standard benchmark fixtures are missing (bench/prompts/standard-v1/MANIFEST
-             .sha256)", 5) from None
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
-LineNumber : 163
-Line       :             raise CorpusError(f"fixture file changed: {name} (line endings converted? bench/prompts is has
-             hed byte for byte)", 5)
-
-Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
-LineNumber : 1314
-Line       :         f"The frozen requests of `bench/prompts/standard-v1` (corpus `{doc['protocol']['corpus_sha256'][:1
-             6]}...`) were sent over "
-
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:14:log = logging.getLogger(_
+_name__)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:15:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:16:default_headers = {'User-
+Agent': 'Mozilla/5.0'}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:17:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:18:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:19:async def queue_prompt(pr
+ompt, client_id, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:20:    log.debug('queue_prom
+pt')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:21:    p = {'prompt': prompt
+, 'client_id': client_id}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:22:    log.debug('queue_prom
+pt data: %s', p)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:23:    try:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:24:        session = await g
+et_session()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:25:        async with sessio
+n.post(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:26:            f'{base_url}/
+prompt',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:27:            json=p,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:28:            headers={**de
+fault_headers, 'Authorization': f'Bearer {api_key}'},
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:29:            ssl=AIOHTTP_C
+LIENT_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:30:        ) as r:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:31:            r.raise_for_s
+tatus()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:32:            return await
+r.json()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:33:    except Exception as e
+:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:34:        log.exception(f'E
+rror while queuing prompt: {e}')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:35:        raise
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:36:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:37:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:38:async def get_image(filen
+ame, subfolder, folder_type, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:39:    log.debug('get_image'
+)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:40:    data = {'filename': f
+ilename, 'subfolder': subfolder, 'type': folder_type}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:41:    url_values = urllib.p
+arse.urlencode(data)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:42:    session = await get_s
+ession()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:43:    async with session.ge
+t(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:44:        f'{base_url}/view
+?{url_values}',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:45:        headers={**defaul
+t_headers, 'Authorization': f'Bearer {api_key}'},
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:46:        ssl=AIOHTTP_CLIEN
+T_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:47:    ) as r:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:48:        r.raise_for_statu
+s()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:49:        return await r.re
+ad()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:50:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:51:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:52:def get_image_url(filenam
+e, subfolder, folder_type, base_url):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:53:    log.debug('get_image'
+)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:54:    data = {'filename': f
+ilename, 'subfolder': subfolder, 'type': folder_type}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:55:    url_values = urllib.p
+arse.urlencode(data)
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:56:    return f'{base_url}/v
+iew?{url_values}'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:57:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:58:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:59:async def get_history(pro
+mpt_id, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:60:    log.debug('get_histor
+y')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:61:    session = await get_s
+ession()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:62:    async with session.ge
+t(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:63:        f'{base_url}/hist
+ory/{prompt_id}',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:64:        headers={**defaul
+t_headers, 'Authorization': f'Bearer {api_key}'},
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:65:        ssl=AIOHTTP_CLIEN
+T_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:66:    ) as r:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:67:        r.raise_for_statu
+s()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:68:        return await r.js
+on()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:69:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:70:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:71:async def _ws_run_prompt(
+ws, workflow, client_id, base_url, api_key) -> dict:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:72:    """Queue a prompt, wa
+it on *ws* for ComfyUI to finish executing it, and return its history entry.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:73:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:74:    Raises when the workf
+low failed.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:75:    """
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:76:    prompt_id = (await qu
+eue_prompt(workflow, client_id, base_url, api_key))['prompt_id']
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:77:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:78:    async for msg in ws:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:79:        if msg.type == ai
+ohttp.WSMsgType.TEXT:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:80:            message = JSO
+NCodec.loads(msg.data)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:81:            if message['t
+ype'] == 'executing':
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:82:                data = me
+ssage['data']
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:83:                if data['
+node'] is None and data['prompt_id'] == prompt_id:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:95:            f'ComfyUI {er
+ror.get("node_type", "workflow")} failed: {error.get("exception_message", "").strip()}'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:96:        )
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:97:    return history
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:98:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:99:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:100:async def _ws_get_images
+(ws, workflow, client_id, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:101:    """Queue a prompt an
+d wait on *ws* for ComfyUI to finish executing it.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:102:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:103:    Returns a dict of ``
+{'data': [{'url': ...}, ...]}``.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:104:    """
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:105:    history = await _ws_
+run_prompt(ws, workflow, client_id, base_url, api_key)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:106:    output_images = []
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:107:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:108:    for node_id in histo
+ry['outputs']:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:109:        node_output = hi
+story['outputs'][node_id]
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:110:        if node_id in wo
+rkflow and workflow[node_id].get('class_type') in [
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:111:            'SaveImage',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:112:            'SaveImageAd
+vanced',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:119:                    url
+= get_image_url(image['filename'], image['subfolder'], image['type'], base_url)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:120:                    outp
+ut_images.append({'url': url})
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:121:    return {'data': outp
+ut_images}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:122:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:123:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:124:async def comfyui_upload
+_image(image_file_item, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:125:    url = f'{base_url}/a
+pi/upload/image'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:126:    headers = {}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:127:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:128:    if api_key:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:129:        headers['Authori
+zation'] = f'Bearer {api_key}'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:130:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:131:    _, (filename, file_b
+ytes, mime_type) = image_file_item
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:132:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:133:    form = aiohttp.FormD
+ata()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:134:    form.add_field('imag
+e', file_bytes, filename=filename, content_type=mime_type)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:135:    form.add_field('type
+', 'input')  # required by ComfyUI
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:136:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:176:    'length': 'length',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:177:    'fps': 'fps',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:178:}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:179:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:180:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:181:def _apply_workflow_node
+s(workflow, nodes, model, payload):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:182:    """Mutate *workflow*
+ dict in-place based on typed node definitions.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:183:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:184:    A value the request
+leaves out (None) keeps the one already in the workflow.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:185:    """
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:186:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:187:    def set_input(node,
+value, default_key=None):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:188:        if value is None
+:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:189:            return
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:190:        for node_id in n
+ode.node_ids:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:191:            workflow[nod
+e_id]['inputs'][node.key or default_key] = value
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:192:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:193:    for node in nodes:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:215:            set_input(no
+de, getattr(payload, 'seed', None) or random.randint(0, 1125899906842624))
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:216:        elif node.type i
+n WORKFLOW_NODE_INPUT_KEYS:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:217:            set_input(no
+de, getattr(payload, node.type, None), WORKFLOW_NODE_INPUT_KEYS[node.type])
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:218:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:219:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:220:async def comfyui_create
+_image(model: str, payload: ComfyUICreateImageForm, client_id, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:221:    ws_url = base_url.re
+place('http://', 'ws://').replace('https://', 'wss://')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:222:    workflow = JSONCodec
+.loads(payload.workflow.workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:223:    _apply_workflow_node
+s(workflow, payload.workflow.nodes, model, payload)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:224:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:225:    headers = {'Authoriz
+ation': f'Bearer {api_key}'}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:226:    session = await get_
+session()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:227:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:228:    try:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:229:        async with sessi
+on.ws_connect(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:230:            f'{ws_url}/w
+s?clientId={client_id}',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:231:            headers=head
+ers,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:232:            ssl=AIOHTTP_
+CLIENT_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:233:        ) as ws:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:234:            log.debug('W
+ebSocket connection established.')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:235:            log.debug('S
+ending workflow to WebSocket server.')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:236:            log.debug('W
+orkflow: %s', workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:237:            images = awa
+it _ws_get_images(ws, workflow, client_id, base_url, api_key)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:238:    except aiohttp.WSSer
+verHandshakeError as e:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:239:        log.exception(f'
+Failed to connect to WebSocket server: {e}')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:240:        return None
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:241:    except Exception as
+e:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:242:        log.exception(f'
+Error during image generation: {e}')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:256:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:257:    steps: Optional[int]
+ = None
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:258:    seed: Optional[int]
+= None
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:259:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:260:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:261:async def comfyui_edit_i
+mage(model: str, payload: ComfyUIEditImageForm, client_id, base_url, api_key):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:262:    ws_url = base_url.re
+place('http://', 'ws://').replace('https://', 'wss://')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:263:    workflow = JSONCodec
+.loads(payload.workflow.workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:264:    _apply_workflow_node
+s(workflow, payload.workflow.nodes, model, payload)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:265:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:266:    headers = {'Authoriz
+ation': f'Bearer {api_key}'}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:267:    session = await get_
+session()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:268:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:269:    try:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:270:        async with sessi
+on.ws_connect(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:271:            f'{ws_url}/w
+s?clientId={client_id}',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:272:            headers=head
+ers,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:273:            ssl=AIOHTTP_
+CLIENT_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:274:        ) as ws:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:275:            log.debug('W
+ebSocket connection established.')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:276:            log.debug('S
+ending workflow to WebSocket server.')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:277:            log.debug('W
+orkflow: %s', workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:278:            images = awa
+it _ws_get_images(ws, workflow, client_id, base_url, api_key)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:279:    except aiohttp.WSSer
+verHandshakeError as e:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:280:        log.exception(f'
+Failed to connect to WebSocket server: {e}')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:281:        return None
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:282:    except Exception as
+e:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:283:        log.exception(f'
+Error during image editing: {e}')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:305:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:306:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:307:VIDEO_EXTENSIONS = ('.mp
+4', '.webm', '.mkv', '.mov', '.gif', '.webp')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:308:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:309:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:310:def get_video_outputs(hi
+story: dict) -> list[dict]:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:311:    """The video files a
+ finished prompt saved, as ``{filename, subfolder, type}`` entries.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:312:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:313:    ComfyUI's SaveVideo
+and SaveWEBM list them under ``images`` (marked ``animated``), and
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:314:    VideoHelperSuite's V
+ideo Combine under ``gifs``. Inputs a workflow loaded (LoadVideo) are left out.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:315:    """
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:316:    outputs = []
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:317:    for node_output in (
+history.get('outputs') or {}).values():
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:318:        for key in ('ima
+ges', 'gifs', 'videos'):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:319:            for entry in
+ node_output.get(key) or []:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:320:                if (
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:321:                    isin
+stance(entry, dict)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:322:                    and
+entry.get('filename', '').lower().endswith(VIDEO_EXTENSIONS)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:326:    # Prefer saved files
+ over the temporary previews some nodes also write.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:327:    saved = [entry for e
+ntry in outputs if entry.get('type') == 'output']
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:328:    return saved or outp
+uts
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:329:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:330:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:331:async def get_video(entr
+y: dict, base_url: str, api_key: str) -> tuple[bytes, str]:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:332:    """Download a video
+ComfyUI saved, with its content type."""
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:333:    data = {'filename':
+entry['filename'], 'subfolder': entry.get('subfolder', ''), 'type': entry.get('type', 'output')}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:334:    headers = {**default
+_headers}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:335:    if api_key:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:336:        headers['Authori
+zation'] = f'Bearer {api_key}'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:337:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:338:    session = await get_
+session()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:339:    async with session.g
+et(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:340:        f'{base_url}/vie
+w?{urllib.parse.urlencode(data)}', headers=headers, ssl=AIOHTTP_CLIENT_SESSION_SSL
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:341:    ) as r:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:342:        r.raise_for_stat
+us()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:343:        content_type = r
+.headers.get('content-type', '').split(';')[0]
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:344:        if not content_t
+ype.startswith(('video/', 'image/')):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:345:            content_type
+ = mimetypes.guess_type(entry['filename'])[0] or 'video/mp4'
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:346:        return await r.r
+ead(), content_type
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:347:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:348:
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:349:async def comfyui_create
+_video(
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:350:    model: str, payload:
+ ComfyUICreateVideoForm, client_id, base_url, api_key, timeout: float
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:351:) -> list[tuple[bytes, s
+tr]]:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:352:    """Run a video workf
+low and return each video it saved, as ``(data, content_type)``.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:353:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:354:    Raises when the work
+flow fails, saves no video, or is not done within *timeout* seconds.
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:355:    """
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:356:    ws_url = base_url.re
+place('http://', 'ws://').replace('https://', 'wss://')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:357:    workflow = JSONCodec
+.loads(payload.workflow.workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:358:    _apply_workflow_node
+s(workflow, payload.workflow.nodes, model, payload)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:359:    log.debug('Workflow:
+ %s', workflow)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:360:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:361:    headers = {'Authoriz
+ation': f'Bearer {api_key}'} if api_key else {}
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:362:    session = await get_
+session()
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:363:    try:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:364:        async with async
+io.timeout(timeout):
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:365:            async with s
+ession.ws_connect(
+> E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:366:                f'{ws_ur
+l}/ws?clientId={client_id}',
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:367:                headers=
+headers,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:368:                ssl=AIOH
+TTP_CLIENT_SESSION_SSL,
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:369:            ) as ws:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:370:                history
+= await _ws_run_prompt(ws, workflow, client_id, base_url, api_key)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:371:    except TimeoutError:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:372:        raise Exception(
+f'The video was not ready after {int(timeout)} seconds')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:373:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:374:    outputs = get_video_
+outputs(history)
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:375:    if not outputs:
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:376:        raise Exception(
+'The ComfyUI workflow saved no video. Add a Save Video node to it.')
+  E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py:377:    return [await get_vi
+deo(entry, base_url, api_key) for entry in outputs]
 
 
 PS C:\Users\sky12>
