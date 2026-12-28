@@ -1,1440 +1,211 @@
 PS C:\Users\sky12> $roots = @(
 >>     "E:\AI\Applications\Strata",
->>     "E:\AI\Applications\Python\OpenWebUI",
 >>     "E:\AI\Data\OpenWebUI"
 >> )
 PS C:\Users\sky12>
-PS C:\Users\sky12> Get-ChildItem $roots -Recurse -File -ErrorAction SilentlyContinue |
+PS C:\Users\sky12> $files = Get-ChildItem $roots -Recurse -File -ErrorAction SilentlyContinue |
 >>     Where-Object {
->>         $_.Extension -in ".py", ".json", ".yaml", ".yml", ".toml" -and
->>         $_.Name -match "tool|function|mcp|comfy|profile|config"
->>     } |
->>     Select-Object FullName, Length, LastWriteTime |
->>     Format-Table -AutoSize
+>>         $_.Extension -in ".py", ".json", ".yaml", ".yml", ".toml", ".js", ".ts" -and
+>>         $_.FullName -notmatch '\\(site-packages|Lib\\|__pycache__|cache|huggingface)\\'
+>>     }
+PS C:\Users\sky12>
+PS C:\Users\sky12> $files | Select-String -Pattern `
+>>     '127\.0\.0\.1:8188',
+>>     'localhost:8188',
+>>     'ComfyUI',
+>>     '/prompt',
+>>     '/history/',
+>>     'websocket',
+>>     'unload_models' |
+>>     Select-Object Path, LineNumber, Line |
+>>     Format-List
 
-FullName
---------
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\configparser.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\cProfile.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\functools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\pickletools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\profile.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\sysconfig.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\importlib\metadata\_functools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\importlib\metadata\_itertools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\importlib\resources\_itertools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\json\tool.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\lib2to3\fixes\fix_itertools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\lib2to3\fixes\fix_itertools_imports.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\logging\config.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\_configtool.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\__config__.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\core\function_base.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\recfunctions.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\_function_base_impl.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\_iotools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\_nanfunctions_impl.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\tests\test_function_base.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\tests\test_nanfunctions.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\tests\test_recfunctions.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\lib\tests\test__iotools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\tests\test_configtool.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\tests\test_numpy_config.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\typing\tests\data\pass\recfunctions.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\typing\tests\data\pass\ufunc_config.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\_core\function_base.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\_core\_ufunc_config.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\numpy\_core\tests\test_function_base.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\pygments\lexers\configs.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\pygments\lexers\functional.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\textual\_profile.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\textual\_segment_tools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\textual\css\_error_tools.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\textual\widgets\_tooltip.py
-E:\AI\Applications\Strata\terminal\0.1.96\python\Lib\site-packages\tqdm\contrib\itertools.py
-E:\AI\Applications\Strata\terminal\0.1.96\serve\mcp.py
-E:\AI\Applications\Strata\terminal\0.1.96\serve\runconfig.py
-E:\AI\Applications\Strata\terminal\0.1.96\serve\toolformat.py
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\profiles.py
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\replica_profile.py
-E:\AI\Applications\Strata\terminal\0.1.96\strata_control\setup_config.py
-E:\AI\Applications\Strata\terminal\0.1.96\tools\strata_mcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\accelerate\parallelism_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\accelerate\commands\config\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\accelerate\commands\config\config_args.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\accelerate\commands\config\config_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\adodbapi\test\adodbapitestconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\alembic\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\lib\tools\mcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\lib\tools\_beta_builtin_memory_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\lib\tools\_beta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\bash_code_execution_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\bash_code_execution_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\bash_code_execution_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\bash_code_execution_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\bash_code_execution_tool_result_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\citations_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\citations_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_20250522_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_20250825_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_20260120_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_block_content.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_block_param_content...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\code_execution_tool_result_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\memory_tool_20250818_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\message_count_tokens_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\output_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_caller.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_caller_20260120.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_caller_20260120_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_caller_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_usage.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_use_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\server_tool_use_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\text_editor_code_execution_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\text_editor_code_execution_tool_result_block_p...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\text_editor_code_execution_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\text_editor_code_execution_tool_result_error_c...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\text_editor_code_execution_tool_result_error_p...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\thinking_config_adaptive_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\thinking_config_disabled_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\thinking_config_enabled_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\thinking_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_bash_20250124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_choice_any_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_choice_auto_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_choice_none_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_choice_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_choice_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_reference_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_reference_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_bm25_20251119_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_regex_20251119_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_result_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_search_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_search_tool_search_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_text_editor_20250124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_text_editor_20250429_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_text_editor_20250728_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_union_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_use_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\tool_use_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_20250910_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_20260209_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_20260309_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_result_error_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_result_error_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_fetch_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_20250305_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_20260209_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_request_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_block_content.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_block_param_content_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\web_search_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_bash_code_execution_tool_result_bloc...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_bash_code_execution_tool_result_bloc...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_bash_code_execution_tool_result_erro...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_bash_code_execution_tool_result_erro...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_citations_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_citation_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_clear_tool_uses_20250919_edit_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_clear_tool_uses_20250919_edit_respon...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_20250522_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_20250825_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_20260120_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_block_con...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_block_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_block_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_error_cod...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_code_execution_tool_result_error_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_context_management_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_toolset_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_tool_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_tool_default_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_tool_use_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_mcp_tool_use_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_create_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_delete_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_insert_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_rename_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_str_replace_com...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_memory_tool_20250818_view_command.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_output_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_request_mcp_server_tool_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_request_mcp_server_url_definition_pa...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_request_mcp_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_caller.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_caller_20260120.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_caller_20260120_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_caller_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_usage.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_use_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_server_tool_use_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_text_editor_code_execution_tool_resu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_text_editor_code_execution_tool_resu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_text_editor_code_execution_tool_resu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_text_editor_code_execution_tool_resu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_thinking_config_adaptive_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_thinking_config_disabled_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_thinking_config_enabled_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_thinking_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_bash_20241022_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_bash_20250124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_choice_any_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_choice_auto_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_choice_none_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_choice_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_choice_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_computer_use_20241022_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_computer_use_20250124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_computer_use_20251124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_reference_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_reference_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_bm25_20251119_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_regex_20251119_para...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_result_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_search_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_search_tool_search_result_block...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_text_editor_20241022_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_text_editor_20250124_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_text_editor_20250429_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_text_editor_20250728_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_union_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_uses_keep_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_uses_trigger_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_use_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_tool_use_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_20250910_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_20260209_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_20260309_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_result_error_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_result_error_block_pa...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_fetch_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_20250305_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_20260209_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_request_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_block.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_block_content.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_block_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_block_param_c...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anthropic\types\beta\beta_web_search_tool_result_error_code.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anyio\functools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\anyio\itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\argon2\profiles.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\asyncssh\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\attr\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\authlib\integrations\sqla_oauth2\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\ai\documentintelligence\_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\ai\documentintelligence\aio\_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\core\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\core\pipeline\_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\core\pipeline\_tools_async.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\storage\blob\_generated\_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\azure\storage\blob\_generated\aio\_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\botocore\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\botocore\configloader.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\botocore\configprovider.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\botocore\data\sdk-default-configuration.json
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cffi\pkgconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cffi\setuptools_ext.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\log_config.yml
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\api\collection_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\api\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\api\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\api\models\AttachedFunction.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\configurations\test_collection_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\configurations\test_configurations.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\ef\test_chroma_bm25_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\utils\distance_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\test\utils\test_embedding_function_schemas.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\distance_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\amazon_bedrock_embedding_fu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\baseten_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\bm25_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\chroma_bm25_embedding_funct...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\chroma_cloud_qwen_embedding...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\chroma_cloud_splade_embeddi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\chroma_langchain_embedding_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\cloudflare_workers_ai_embed...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\cohere_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\fastembed_sparse_embedding_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\google_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\huggingface_embedding_funct...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\huggingface_sparse_embeddin...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\instructor_embedding_functi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\jina_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\mistral_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\morph_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\nomic_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\ollama_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\openai_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\open_clip_embedding_functio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\perplexity_embedding_functi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\roboflow_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\sentence_transformer_embedd...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\text2vec_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\together_ai_embedding_funct...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\chromadb\utils\embedding_functions\voyageai_embedding_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cv2\config-3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cv2\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cv2\load_config_py2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\cv2\load_config_py3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\datasets\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\datasets\download\download_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\ddgs\api_server\mcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\dill\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\fastapi\param_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\fsspec\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\google\api\config_change_pb2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\google\api_core\gapic_v1\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\google\api_core\gapic_v1\config_async.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\google\api_core\operations_v1\operations_client_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\google_crc32c\__config__.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\h2\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\httpx\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\httpx2\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\huggingface_hub\inference\_mcp\mcp_client.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\parser_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tests\test_cli_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tests\test_consolidation_attr_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tests\test_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tests\test_unit_parser_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\icalendar\tests\prop\test_common_functionality.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\importlib_resources\_functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\importlib_resources\_itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\importlib_resources\tests\test_functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\jmespath\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\joblib\test\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\admissionregistration_v1_webhook_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\apiextensions_v1_webhook_client_c...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1alpha1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta1_device_allocation_configu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta1_device_claim_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta1_device_class_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta1_opaque_device_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta2_device_allocation_configu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta2_device_claim_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta2_device_class_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1beta2_opaque_device_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_app_armor_profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_client_ip_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_env_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_key_selector.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_list.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_node_config_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_projection.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_config_map_volume_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_device_allocation_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_device_claim_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_device_class_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_exempt_priority_level_configur...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_limited_priority_level_configu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_mutating_webhook_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_mutating_webhook_configuration...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_node_config_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_node_config_status.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_opaque_device_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_pod_dns_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_pod_dns_config_option.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration_c...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration_l...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration_r...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration_s...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_priority_level_configuration_s...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_queuing_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_seccomp_profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_session_affinity_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_validating_webhook_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\client\models\v1_validating_webhook_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\config\config_exception.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\config\incluster_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\config\incluster_config_test.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\config\kube_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\aio\config\kube_config_test.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\admissionregistration_v1_webhook_clie...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\apiextensions_v1_webhook_client_confi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1alpha1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta1_device_allocation_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta1_device_claim_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta1_device_class_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta1_opaque_device_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta2_device_allocation_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta2_device_claim_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta2_device_class_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1beta2_opaque_device_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_apply_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_app_armor_profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_client_ip_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_env_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_key_selector.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_list.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_node_config_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_projection.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_config_map_volume_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_device_allocation_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_device_claim_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_device_class_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_exempt_priority_level_configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_limited_priority_level_configurati...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_mutating_webhook_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_mutating_webhook_configuration_lis...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_node_config_source.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_node_config_status.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_opaque_device_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_pod_dns_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_pod_dns_config_option.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration_condi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration_list.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration_refer...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration_spec.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_priority_level_configuration_statu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_queuing_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_seccomp_profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_session_affinity_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_validating_webhook_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\client\models\v1_validating_webhook_configuration_l...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\config\config_exception.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\config\incluster_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\config\incluster_config_test.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\config\kube_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\config\kube_config_test.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\leaderelection\electionconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\kubernetes\leaderelection\resourcelock\configmaplock.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\ldap3\utils\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\loguru\_ctime_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mako\testing\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mako\testing\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\markdown\test_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mcp\server\fastmcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mcp\server\mcpserver\tools\tool_manager.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mcp\shared\tool_name_validation.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\function_docs.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\usertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\functions\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\functions\qfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\mpmath\tests\test_functions2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\narwhals\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\classes\function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\classes\tests\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\tests\test_all_random_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\tests\test_removed_functions_exception_messages.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\utils\configs.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\networkx\utils\tests\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\_configtool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\__config__.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\core\function_base.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\recfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\_function_base_impl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\_iotools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\_nanfunctions_impl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\tests\test_function_base.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\tests\test_nanfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\tests\test_recfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\lib\tests\test__iotools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\tests\test_configtool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\tests\test_numpy_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\typing\tests\data\pass\recfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\typing\tests\data\pass\ufunc_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\_core\function_base.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\_core\_ufunc_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\numpy\_core\tests\test_function_base.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\oauthlib\oauth1\rfc5849\endpoints\pre_configured.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\oauthlib\oauth2\rfc6749\endpoints\pre_configured.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\oauthlib\oauth2\rfc8628\endpoints\pre_configured.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\oauthlib\openid\connect\core\endpoints\pre_configured.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\omegaconf\dictconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\omegaconf\listconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\omegaconf\tupleconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\omegaconf\vendor\antlr4\atn\ATNConfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\omegaconf\vendor\antlr4\atn\ATNConfigSet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\onnxruntime\quantization\execution_providers\qnn\quant_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\onnxruntime\tools\reduced_build_config_parser.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\onnxruntime\transformers\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\onnxruntime\transformers\profile_result_processor.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\lib\_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\eval_custom_data_source_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\eval_stored_completions_data_source_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice_function_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice_option.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice_option_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_choice_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\assistant_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\code_interpreter_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\code_interpreter_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\file_search_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\file_search_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\function_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\function_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\chatkit\chat_session_chatkit_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\chatkit\chat_session_chatkit_configuration_p...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\realtime\response_function_call_arguments_de...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\realtime\response_function_call_arguments_do...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\required_action_function_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\run_submit_tool_outputs_params.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\code_interpreter_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\code_interpreter_tool_call_delt...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\file_search_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\file_search_tool_call_delta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\function_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\function_tool_call_delta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\tool_calls_step_details.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\tool_call_delta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\beta\threads\runs\tool_call_delta_object.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_allowed_tools_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_allowed_tool_choice_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_custom_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_function_call_option_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_function_message_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_function_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_function_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_custom_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_custom_tool_call_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_function_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_function_tool_call_p...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_message_tool_call_union_para...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_named_tool_choice_custom_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_named_tool_choice_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_tool_choice_option_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_tool_message_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\chat_completion_tool_union_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\chat\parsed_function_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\mcp_list_tools_completed.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\mcp_list_tools_failed.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\mcp_list_tools_in_progress.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config_input.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config_input_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config_output.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config_output_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_audio_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_conversation_item_function_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_conversation_item_function_call...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_conversation_item_function_call...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_conversation_item_function_call...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_function_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_function_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcphttp_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcphttp_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_approval_request.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_approval_request_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_approval_response.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_approval_response_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_list_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_list_tools_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_protocol_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_protocol_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_tool_execution_error.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_mcp_tool_execution_error_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_response_create_mcp_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_response_create_mcp_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tools_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tools_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tools_config_union.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tools_config_union_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tool_choice_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tool_choice_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tracing_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\realtime_tracing_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_function_call_arguments_delta_e...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_function_call_arguments_done_ev...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_mcp_call_arguments_delta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_mcp_call_arguments_done.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_mcp_call_completed.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_mcp_call_failed.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\realtime\response_mcp_call_in_progress.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\apply_patch_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\apply_patch_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\computer_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\computer_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\computer_use_preview_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\computer_use_preview_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\custom_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\custom_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\file_search_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\file_search_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\function_shell_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\function_shell_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\function_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\function_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\namespace_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\namespace_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_apply_patch_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_apply_patch_tool_call_output.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_code_interpreter_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_code_interpreter_tool_call_par...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_computer_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_computer_tool_call_output_item.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_computer_tool_call_output_scre...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_computer_tool_call_output_scre...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_computer_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call_input_delta_e...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call_input_done_ev...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call_output.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call_output_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_custom_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_file_search_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_file_search_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_format_text_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_format_text_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_format_text_json_schema_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_format_text_json_schema_config...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_arguments_delta_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_arguments_done_e...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_output_item.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_output_item_list.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_output_item_list...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_call_output_item_para...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_shell_call_output_con...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_shell_call_output_con...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_shell_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_shell_tool_call_outpu...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_tool_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_tool_call_item.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_tool_call_output_item.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_tool_call_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_web_search.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_function_web_search_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_call_arguments_delta_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_call_arguments_done_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_call_completed_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_call_failed_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_call_in_progress_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_list_tools_completed_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_list_tools_failed_event.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_mcp_list_tools_in_progress_eve...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_text_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_text_config_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_tool_search_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_tool_search_output_item.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_tool_search_output_item_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\response_tool_search_output_item_param_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_allowed.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_allowed_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_apply_patch.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_apply_patch_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_custom.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_custom_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_function_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_mcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_mcp_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_options.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_shell.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_shell_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_types.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_choice_types_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_search_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\tool_search_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\web_search_preview_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\web_search_preview_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\web_search_tool.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\responses\web_search_tool_param.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared\custom_tool_input_format.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared\function_definition.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared\function_parameters.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared_params\custom_tool_input_format.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared_params\function_definition.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\openai\types\shared_params\function_parameters.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opensearchpy\helpers\function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\proto\collector\profiles\v1development\profiles_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\proto\collector\profiles\v1development\profiles_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\proto\profiles\v1development\profiles_pb2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\sdk\metrics\_internal\sdk_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\sdk\util\_configurator.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\semconv\_incubating\attributes\mcp_attributes.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\semconv\_incubating\attributes\profile_attribute...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\opentelemetry\semconv\_incubating\metrics\mcp_metrics.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\migrations\versions\3ff2c63645b8_reshape_config_to_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\migrations\versions\6f8c2a91d4e7_add_tool_is_active.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\migrations\versions\ca81bd47c050_add_config_table.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\migrations\versions\f8c0e5b134cd_add_tool_history_a...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\models\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\models\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\models\function_history.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\models\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\models\tool_history.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\configs.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\mcp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\routers\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tool_approval.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tool_calling.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tool_permissions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tool_sandbox.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\tool_search.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\open_webui\utils\images\comfyui.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\compat\numpy\function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\core\config_init.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\plotting\_matplotlib\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\arrays\boolean\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\arrays\floating\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\arrays\integer\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\arrays\masked\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\config\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\copy_view\test_core_functionalities.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\copy_view\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\indexes\period\test_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\io\formats\style\test_tooltip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\tests\window\test_rolling_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\util\_doctools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pandas\_config\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pip\_internal\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pip\_internal\commands\configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pip\_internal\locations\_sysconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\functional_serializers.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\functional_validators.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\deprecated\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\deprecated\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\v1\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\v1\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pydantic\_internal\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pygments\lexers\configs.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pygments\lexers\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pypdf\_configuration.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pypika\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\debugger\configui.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\Demos\toolbar.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\framework\toolmenu.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\framework\editor\configui.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\scintilla\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\pythonwin\pywin\scintilla\configui.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\config.yaml
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\inference_engine\onnxruntime\provider_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\inference_engine\openvino\device_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\inference_engine\paddle\device_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\inference_engine\pytorch\device_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\rapidocr\inference_engine\pytorch\networks\arch_config.yaml
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\redis\asyncio\multidb\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\redis\commands\search\profile_information.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\redis\multidb\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\redis\observability\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\__config__.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\optimize\_differentiable_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\optimize\tests\test_differentiable_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\signal\signaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\signal\_arraytools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\signal\_signaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\signal\tests\test_array_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\signal\tests\test_signaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\sparse\sparsetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\sparse\tests\test_sparsetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\special\_ufunc_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\scipy\_lib\tests\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\config\setuptools.schema.json
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_distutils\sysconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_distutils\command\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_vendor\importlib_metadata\_functools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_vendor\importlib_metadata\_itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_vendor\wheel\_setuptools_logging.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\setuptools\_vendor\zipp\_functools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sklearn\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sklearn\preprocessing\_function_transformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sklearn\preprocessing\tests\test_function_transformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sklearn\tests\test_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sklearn\tests\test_public_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sqlalchemy\sql\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sqlalchemy\testing\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sqlalchemy\util\tool_support.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\starlette\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\codegen\cfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\codegen\tests\test_cfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\core\exprtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\core\function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\core\tests\test_exprtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\core\tests\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\diffgeom\tests\test_function_diffgeom_book.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\external\importtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\external\tests\test_importtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\beta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\delta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\error_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\gamma_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\mathieu_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\singularity_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tensor_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\zeta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_beta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_delta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_error_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_gamma_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_singularity_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_tensor_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\functions\special\tests\test_zeta_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\deltafunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\rationaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\singularityfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\tests\test_deltafunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\tests\test_rationaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\integrals\tests\test_singularityfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\matrices\sparsetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\matrices\tests\test_sparsetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\mechanics\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\mechanics\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\vector\fieldfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\vector\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\vector\tests\test_fieldfunctions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\physics\vector\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\plotting\intervalmath\tests\test_interval_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\densetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\euclidtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\factortools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\fglmtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\galoistools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\groebnertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\polyconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\polytools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\rationaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\rootoftools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\sqfreetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\benchmarks\bench_groebnertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_densetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_euclidtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_factortools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_galoistools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_groebnertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_polytools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_rationaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_rootoftools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\polys\tests\test_sqfreetools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\sets\handlers\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\simplify\epathtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\simplify\traversaltools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\simplify\tests\test_epathtools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\simplify\tests\test_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\strategies\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\strategies\branch\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\strategies\branch\tests\test_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\strategies\tests\test_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\tensor\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\tensor\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\vector\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\vector\tests\test_field_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\sympy\vector\tests\test_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\__config__.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\nn\quantized\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\nn\quantized\modules\functional_modules.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\ns\fx\qconfig_multi_mapping.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\pruning\_experimental\pruner\prune_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\qconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\qconfig_mapping.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\backend_config\backend_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\backend_config\_common_operator_config_u...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\fx\custom_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\ao\quantization\fx\qconfig_mapping_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\autograd\function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\autograd\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\autograd\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\autograd\profiler_legacy.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\autograd\profiler_util.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\compiler\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\cuda\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\functional_collectives.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\_collective_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\_functional_collectives.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\_functional_collectives_impl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\flight_recorder\components\config_manager.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\nn\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_adadelta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_adagrad.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_adam.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_adamax.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_adamw.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_rmsprop.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_rprop.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\optim\functional_sgd.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\rpc\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\distributed\rpc\server_process_global_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\export\_remove_auto_functionalized_pass.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\fx\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\fx\experimental\_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\fx\experimental\unification\unification_tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\fx\passes\tools_common.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\jit\_monkeytype_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\jit\_shape_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\mps\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\nn\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\nn\modules\_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\nn\parallel\_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\nn\quantized\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\nn\quantized\modules\functional_modules.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\optim\functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\optim\_functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\profiler\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\profiler\_memory_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\profiler\_cuspy\observers\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\quantization\qconfig.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\testing\_internal\autograd_function_db.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\testing\_internal\fake_config_module.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\testing\_internal\fake_config_module2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\testing\_internal\fake_config_module3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\testing\_internal\fake_config_module_with_implications.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\utils\_config_module.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\utils\_functools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\utils\serialization\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\utils\_strobelight\cli_function_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\utils\_sympy\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\dynamo_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\functional_export.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\test_dont_skip_tracing_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\polyfills\functools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\polyfills\itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\variables\functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_dynamo\variables\torch_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\tools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\db\examples\autograd_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\db\examples\cond_branch_nested_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\db\examples\nested_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_export\passes\functionalize_side_effectful_ops_pass.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_functorch\autograd_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_functorch\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_functorch\functional_call.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_functorch\make_functional.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_functorch\_aot_autograd\functional_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_higher_order_ops\auto_functionalize.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_higher_order_ops\invoke_leaf_function.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\config_comms.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\_functionalize_collectives.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\analysis\profile_analysis.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\fx_passes\profile_guided_estimation.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\kernel\vendored_templates\flydsl\kernels\group...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\kernel\vendored_templates\flydsl\kernels\group...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_inductor\runtime\caching\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_lazy\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_lazy\tensor_factory_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_library\fake_profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_strobelight\cli_function_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_strobelight\compile_time_profiler.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_subclasses\functional_tensor.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_vendor\quack\gemm_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torch\_vendor\quack\rmsnorm_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\gen_functionalization_type.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\native_function_generation.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\api\functionalization.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\dest\native_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\packaged\ATen\native\native_functions.yaml
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\packaged\autograd\gen_autograd_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\packaged\autograd\gen_python_functions.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\torchgen\static_runtime\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\tqdm\contrib\itertools.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\configuration_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\distributed\configuration_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\generation\configuration_utils.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\afmoe\configuration_afmoe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\aimv2\configuration_aimv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\albert\configuration_albert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\align\configuration_align.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\altclip\configuration_altclip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\apertus\configuration_apertus.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\arcee\configuration_arcee.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\aria\configuration_aria.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\audioflamingo3\configuration_audioflamingo...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\audio_spectrogram_transformer\configuratio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\auto\configuration_auto.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\autoformer\configuration_autoformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\aya_vision\configuration_aya_vision.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bamba\configuration_bamba.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bark\configuration_bark.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bark\generation_configuration_bark.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bart\configuration_bart.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\beit\configuration_beit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bert\configuration_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bert_generation\configuration_bert_generat...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bigbird_pegasus\configuration_bigbird_pega...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\big_bird\configuration_big_bird.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\biogpt\configuration_biogpt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bit\configuration_bit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bitnet\configuration_bitnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\blenderbot\configuration_blenderbot.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\blenderbot_small\configuration_blenderbot_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\blip\configuration_blip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\blip_2\configuration_blip_2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bloom\configuration_bloom.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\blt\configuration_blt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bridgetower\configuration_bridgetower.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\bros\configuration_bros.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\camembert\configuration_camembert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\canine\configuration_canine.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\chameleon\configuration_chameleon.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\chinese_clip\configuration_chinese_clip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\chmv2\configuration_chmv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\clap\configuration_clap.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\clip\configuration_clip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\clipseg\configuration_clipseg.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\clvp\configuration_clvp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\codegen\configuration_codegen.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cohere\configuration_cohere.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cohere2\configuration_cohere2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cohere2_vision\configuration_cohere2_visio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cohere_asr\configuration_cohere_asr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\colmodernvbert\configuration_colmodernvber...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\colpali\configuration_colpali.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\colqwen2\configuration_colqwen2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\conditional_detr\configuration_conditional...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\convbert\configuration_convbert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\convnext\configuration_convnext.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\convnextv2\configuration_convnextv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cpmant\configuration_cpmant.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\csm\configuration_csm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ctrl\configuration_ctrl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cvt\configuration_cvt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\cwm\configuration_cwm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dab_detr\configuration_dab_detr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dac\configuration_dac.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\data2vec\configuration_data2vec_audio.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\data2vec\configuration_data2vec_text.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\data2vec\configuration_data2vec_vision.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dbrx\configuration_dbrx.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deberta\configuration_deberta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deberta_v2\configuration_deberta_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\decision_transformer\configuration_decisio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deepseek_v2\configuration_deepseek_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deepseek_v3\configuration_deepseek_v3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deepseek_vl\configuration_deepseek_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deepseek_vl_hybrid\configuration_deepseek_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deformable_detr\configuration_deformable_d...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\deit\configuration_deit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\depth_anything\configuration_depth_anythin...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\depth_pro\configuration_depth_pro.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\detr\configuration_detr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dia\configuration_dia.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\diffllama\configuration_diffllama.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dinat\configuration_dinat.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dinov2\configuration_dinov2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dinov2_with_registers\configuration_dinov2...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dinov3_convnext\configuration_dinov3_convn...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dinov3_vit\configuration_dinov3_vit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\distilbert\configuration_distilbert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\doge\configuration_doge.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\donut\configuration_donut_swin.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dots1\configuration_dots1.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dpr\configuration_dpr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\dpt\configuration_dpt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\d_fine\configuration_d_fine.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\edgetam\configuration_edgetam.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\edgetam_video\configuration_edgetam_video.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\efficientloftr\configuration_efficientloft...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\efficientnet\configuration_efficientnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\electra\configuration_electra.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\emu3\configuration_emu3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\encodec\configuration_encodec.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\encoder_decoder\configuration_encoder_deco...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\eomt\configuration_eomt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\eomt_dinov3\configuration_eomt_dinov3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ernie\configuration_ernie.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ernie4_5\configuration_ernie4_5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ernie4_5_moe\configuration_ernie4_5_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ernie4_5_vl_moe\configuration_ernie4_5_vl_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\esm\configuration_esm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\eurobert\configuration_eurobert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\evolla\configuration_evolla.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\exaone4\configuration_exaone4.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\exaone_moe\configuration_exaone_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\falcon\configuration_falcon.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\falcon_h1\configuration_falcon_h1.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\falcon_mamba\configuration_falcon_mamba.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\fastspeech2_conformer\configuration_fastsp...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\fast_vlm\configuration_fast_vlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\flaubert\configuration_flaubert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\flava\configuration_flava.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\flex_olmo\configuration_flex_olmo.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\florence2\configuration_florence2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\fnet\configuration_fnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\focalnet\configuration_focalnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\fsmt\configuration_fsmt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\funnel\configuration_funnel.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\fuyu\configuration_fuyu.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gemma\configuration_gemma.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gemma2\configuration_gemma2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gemma3\configuration_gemma3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gemma3n\configuration_gemma3n.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gemma4\configuration_gemma4.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\git\configuration_git.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm\configuration_glm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm4\configuration_glm4.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm46v\configuration_glm46v.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm4v\configuration_glm4v.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm4v_moe\configuration_glm4v_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm4_moe\configuration_glm4_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm4_moe_lite\configuration_glm4_moe_lite.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glmasr\configuration_glmasr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm_image\configuration_glm_image.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm_moe_dsa\configuration_glm_moe_dsa.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glm_ocr\configuration_glm_ocr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\glpn\configuration_glpn.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\got_ocr2\configuration_got_ocr2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt2\configuration_gpt2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gptj\configuration_gptj.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt_bigcode\configuration_gpt_bigcode.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt_neo\configuration_gpt_neo.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt_neox\configuration_gpt_neox.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt_neox_japanese\configuration_gpt_neox_j...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\gpt_oss\configuration_gpt_oss.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\granite\configuration_granite.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\granitemoe\configuration_granitemoe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\granitemoehybrid\configuration_granitemoeh...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\granitemoeshared\configuration_granitemoes...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\granite_speech\configuration_granite_speec...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\grounding_dino\configuration_grounding_din...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\groupvit\configuration_groupvit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\helium\configuration_helium.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\hgnet_v2\configuration_hgnet_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\hiera\configuration_hiera.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\higgs_audio_v2\configuration_higgs_audio_v...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\higgs_audio_v2_tokenizer\configuration_hig...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\hubert\configuration_hubert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\hunyuan_v1_dense\configuration_hunyuan_v1_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\hunyuan_v1_moe\configuration_hunyuan_v1_mo...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ibert\configuration_ibert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\idefics\configuration_idefics.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\idefics2\configuration_idefics2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\idefics3\configuration_idefics3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ijepa\configuration_ijepa.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\imagegpt\configuration_imagegpt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\informer\configuration_informer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\instructblip\configuration_instructblip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\instructblipvideo\configuration_instructbl...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\internvl\configuration_internvl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\jais2\configuration_jais2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\jamba\configuration_jamba.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\janus\configuration_janus.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\jetmoe\configuration_jetmoe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\jina_embeddings_v3\configuration_jina_embe...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\kosmos2\configuration_kosmos2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\kosmos2_5\configuration_kosmos2_5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\kyutai_speech_to_text\configuration_kyutai...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lasr\configuration_lasr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\layoutlm\configuration_layoutlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\layoutlmv2\configuration_layoutlmv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\layoutlmv3\configuration_layoutlmv3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\layoutxlm\configuration_layoutxlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\led\configuration_led.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\levit\configuration_levit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lfm2\configuration_lfm2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lfm2_moe\configuration_lfm2_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lfm2_vl\configuration_lfm2_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lightglue\configuration_lightglue.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lighton_ocr\configuration_lighton_ocr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lilt\configuration_lilt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llama\configuration_llama.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llama4\configuration_llama4.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llava\configuration_llava.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llava_next\configuration_llava_next.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llava_next_video\configuration_llava_next_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\llava_onevision\configuration_llava_onevis...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\longcat_flash\configuration_longcat_flash.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\longformer\configuration_longformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\longt5\configuration_longt5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\luke\configuration_luke.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lw_detr\configuration_lw_detr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\lxmert\configuration_lxmert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\m2m_100\configuration_m2m_100.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mamba\configuration_mamba.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mamba2\configuration_mamba2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\marian\configuration_marian.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\markuplm\configuration_markuplm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mask2former\configuration_mask2former.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\maskformer\configuration_maskformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\maskformer\configuration_maskformer_swin.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mbart\configuration_mbart.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\megatron_bert\configuration_megatron_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\metaclip_2\configuration_metaclip_2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mgp_str\configuration_mgp_str.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mimi\configuration_mimi.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\minimax\configuration_minimax.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\minimax_m2\configuration_minimax_m2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ministral\configuration_ministral.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ministral3\configuration_ministral3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mistral\configuration_mistral.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mistral3\configuration_mistral3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mistral4\configuration_mistral4.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mixtral\configuration_mixtral.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mlcd\configuration_mlcd.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mllama\configuration_mllama.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mm_grounding_dino\configuration_mm_groundi...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mobilebert\configuration_mobilebert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mobilenet_v1\configuration_mobilenet_v1.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mobilenet_v2\configuration_mobilenet_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mobilevit\configuration_mobilevit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mobilevitv2\configuration_mobilevitv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\modernbert\configuration_modernbert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\modernbert_decoder\configuration_modernber...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\modernvbert\configuration_modernvbert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\moonshine\configuration_moonshine.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\moonshine_streaming\configuration_moonshin...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\moshi\configuration_moshi.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mpnet\configuration_mpnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mpt\configuration_mpt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mra\configuration_mra.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mt5\configuration_mt5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\musicflamingo\configuration_musicflamingo.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\musicgen\configuration_musicgen.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\musicgen_melody\configuration_musicgen_mel...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\mvp\configuration_mvp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nanochat\configuration_nanochat.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nemotron\configuration_nemotron.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nemotron_h\configuration_nemotron_h.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nllb_moe\configuration_nllb_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nomic_bert\configuration_nomic_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\nystromformer\configuration_nystromformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\olmo\configuration_olmo.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\olmo2\configuration_olmo2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\olmo3\configuration_olmo3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\olmoe\configuration_olmoe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\olmo_hybrid\configuration_olmo_hybrid.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\omdet_turbo\configuration_omdet_turbo.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\oneformer\configuration_oneformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\openai\configuration_openai.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\opt\configuration_opt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\ovis2\configuration_ovis2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\owlv2\configuration_owlv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\owlvit\configuration_owlvit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\paddleocr_vl\configuration_paddleocr_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\paligemma\configuration_paligemma.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\parakeet\configuration_parakeet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\patchtsmixer\configuration_patchtsmixer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\patchtst\configuration_patchtst.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pegasus\configuration_pegasus.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pegasus_x\configuration_pegasus_x.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\perceiver\configuration_perceiver.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\perception_lm\configuration_perception_lm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\persimmon\configuration_persimmon.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pe_audio\configuration_pe_audio.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pe_audio_video\configuration_pe_audio_vide...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pe_video\configuration_pe_video.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\phi\configuration_phi.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\phi3\configuration_phi3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\phi4_multimodal\configuration_phi4_multimo...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\phimoe\configuration_phimoe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pi0\configuration_pi0.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pix2struct\configuration_pix2struct.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pixio\configuration_pixio.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pixtral\configuration_pixtral.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\plbart\configuration_plbart.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\poolformer\configuration_poolformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pop2piano\configuration_pop2piano.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_chart2table\configuration_pp_chart2tabl...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_doclayout_v2\configuration_pp_doclayout...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_doclayout_v3\configuration_pp_doclayout...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_lcnet\configuration_pp_lcnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_lcnet_v3\configuration_pp_lcnet_v3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_ocrv5_mobile_det\configuration_pp_ocrv5...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_ocrv5_mobile_rec\configuration_pp_ocrv5...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_ocrv5_server_det\configuration_pp_ocrv5...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pp_ocrv5_server_rec\configuration_pp_ocrv5...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\prompt_depth_anything\configuration_prompt...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\prophetnet\configuration_prophetnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pvt\configuration_pvt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\pvt_v2\configuration_pvt_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2\configuration_qwen2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2_5_omni\configuration_qwen2_5_omni.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2_5_vl\configuration_qwen2_5_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2_audio\configuration_qwen2_audio.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2_moe\configuration_qwen2_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen2_vl\configuration_qwen2_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3\configuration_qwen3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_5\configuration_qwen3_5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_5_moe\configuration_qwen3_5_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_moe\configuration_qwen3_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_next\configuration_qwen3_next.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_omni_moe\configuration_qwen3_omni_mo...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_vl\configuration_qwen3_vl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\qwen3_vl_moe\configuration_qwen3_vl_moe.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rag\configuration_rag.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\recurrent_gemma\configuration_recurrent_ge...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\reformer\configuration_reformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\regnet\configuration_regnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rembert\configuration_rembert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\resnet\configuration_resnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\roberta\configuration_roberta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\roberta_prelayernorm\configuration_roberta...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\roc_bert\configuration_roc_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\roformer\configuration_roformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rt_detr\configuration_rt_detr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rt_detr\configuration_rt_detr_resnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rt_detr_v2\configuration_rt_detr_v2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\rwkv\configuration_rwkv.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam\configuration_sam.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam2\configuration_sam2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam2_video\configuration_sam2_video.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam3\configuration_sam3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam3_tracker\configuration_sam3_tracker.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam3_tracker_video\configuration_sam3_trac...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam3_video\configuration_sam3_video.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sam_hq\configuration_sam_hq.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\seamless_m4t\configuration_seamless_m4t.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\seamless_m4t_v2\configuration_seamless_m4t...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\seed_oss\configuration_seed_oss.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\segformer\configuration_segformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\seggpt\configuration_seggpt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sew\configuration_sew.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\sew_d\configuration_sew_d.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\shieldgemma2\configuration_shieldgemma2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\siglip\configuration_siglip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\siglip2\configuration_siglip2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\slanext\configuration_slanext.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\smollm3\configuration_smollm3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\smolvlm\configuration_smolvlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\solar_open\configuration_solar_open.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\speecht5\configuration_speecht5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\speech_encoder_decoder\configuration_speec...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\speech_to_text\configuration_speech_to_tex...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\splinter\configuration_splinter.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\squeezebert\configuration_squeezebert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\stablelm\configuration_stablelm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\starcoder2\configuration_starcoder2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\superglue\configuration_superglue.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\superpoint\configuration_superpoint.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\swiftformer\configuration_swiftformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\swin\configuration_swin.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\swin2sr\configuration_swin2sr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\swinv2\configuration_swinv2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\switch_transformers\configuration_switch_t...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\t5\configuration_t5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\t5gemma\configuration_t5gemma.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\t5gemma2\configuration_t5gemma2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\table_transformer\configuration_table_tran...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\tapas\configuration_tapas.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\textnet\configuration_textnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\timesfm\configuration_timesfm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\timesfm2_5\configuration_timesfm2_5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\timesformer\configuration_timesformer.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\time_series_transformer\configuration_time...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\timm_backbone\configuration_timm_backbone.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\timm_wrapper\configuration_timm_wrapper.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\trocr\configuration_trocr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\tvp\configuration_tvp.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\udop\configuration_udop.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\umt5\configuration_umt5.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\unispeech\configuration_unispeech.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\unispeech_sat\configuration_unispeech_sat.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\univnet\configuration_univnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\upernet\configuration_upernet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\uvdoc\configuration_uvdoc.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vaultgemma\configuration_vaultgemma.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vibevoice_acoustic_tokenizer\configuration...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vibevoice_asr\configuration_vibevoice_asr.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\videomae\configuration_videomae.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\videomt\configuration_videomt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\video_llama_3\configuration_video_llama_3.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\video_llava\configuration_video_llava.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vilt\configuration_vilt.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vipllava\configuration_vipllava.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vision_encoder_decoder\configuration_visio...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vision_text_dual_encoder\configuration_vis...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\visual_bert\configuration_visual_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vit\configuration_vit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vitdet\configuration_vitdet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vitmatte\configuration_vitmatte.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vitpose\configuration_vitpose.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vitpose_backbone\configuration_vitpose_bac...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vits\configuration_vits.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vit_mae\configuration_vit_mae.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vit_msn\configuration_vit_msn.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vivit\configuration_vivit.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\vjepa2\configuration_vjepa2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\voxtral\configuration_voxtral.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\voxtral_realtime\configuration_voxtral_rea...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\wav2vec2\configuration_wav2vec2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\wav2vec2_bert\configuration_wav2vec2_bert.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\wav2vec2_conformer\configuration_wav2vec2_...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\wavlm\configuration_wavlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\whisper\configuration_whisper.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xcodec\configuration_xcodec.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xglm\configuration_xglm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xlm\configuration_xlm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xlm_roberta\configuration_xlm_roberta.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xlm_roberta_xl\configuration_xlm_roberta_x...
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xlnet\configuration_xlnet.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xlstm\configuration_xlstm.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\xmod\configuration_xmod.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\x_clip\configuration_x_clip.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\yolos\configuration_yolos.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\yoso\configuration_yoso.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\youtu\configuration_youtu.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\zamba\configuration_zamba.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\zamba2\configuration_zamba2.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\models\zoedepth\configuration_zoedepth.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\utils\kernel_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\transformers\utils\quantization_config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\uvicorn\config.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\win32\test\test_win32profile.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\win32com\demos\ietoolbar.py
-E:\AI\Applications\Python\OpenWebUI\Lib\site-packages\win32com\servers\PythonTools.py
-E:\AI\Data\OpenWebUI\cache\whisper\models\models--Systran--faster-whisper-base\snapshots\ebe41f70d5b6dfa9166e2c581c4...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
-E:\AI\Data\OpenWebUI\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\1110a243fdf4706b3f48f...
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\setup.py
+LineNumber : 528
+Line       :     # the quality yardstick and the decode/prompt numbers in docs/QUANTS.md), so it is no longer NVIDIA-on
+             ly (#429).
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 6005
+Line       :     "docs/PROMPT_CACHE_TAIL.md:40"
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 6415
+Line       :     "docs/PROMPT_CACHE_TAIL.md:39"
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 24462
+Line       :     "docs/history/apps/host/docs/design-improvements-2026-10-05.md:553",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 24463
+Line       :     "docs/history/apps/host/docs/design-improvements-2026-10-05.md:922",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 24464
+Line       :     "docs/history/apps/host/docs/README-historical.md:96",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 24465
+Line       :     "docs/history/apps/host/docs/README-historical.md:102",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 24466
+Line       :     "docs/history/apps/host/docs/plans/02-models.md:219"
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 51901
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 51907
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 52092
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 52098
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 52262
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 52295
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 53240
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 53246
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 65226
+Line       :      "file": "engine/src/hy4flash_gguf/pgemm/prompt_gemm.cu",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71843
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71849
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71882
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71915
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71921
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71927
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71933
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71966
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 71972
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72005
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72038
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72044
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72077
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72110
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72116
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72149
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72155
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72188
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72210
+Line       :    "note": "[auto] tunable with a built-in default 4 (metal/src/engine/prompt_chain.inc:83)",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72221
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72227
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 72260
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 74074
+Line       :      "file": "engine/metal/src/engine/prompt_chain.inc",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\data\settings-register.json
+LineNumber : 97307
+Line       :    "note": "SYCL Qwen4 BMG fused QSA decode/prompt A/B knob (#9210)",
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
+LineNumber : 3
+Line       : The runner sends the frozen requests of bench/prompts/standard-v1 to a Strata server through streaming cha
+             t completions, in the
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
+LineNumber : 150
+Line       :         raise CorpusError("the standard benchmark fixtures are missing (bench/prompts/standard-v1/MANIFEST
+             .sha256)", 5) from None
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
+LineNumber : 163
+Line       :             raise CorpusError(f"fixture file changed: {name} (line endings converted? bench/prompts is has
+             hed byte for byte)", 5)
+
+Path       : E:\AI\Applications\Strata\terminal\0.1.96\strata_cli\bench_standard.py
+LineNumber : 1314
+Line       :         f"The frozen requests of `bench/prompts/standard-v1` (corpus `{doc['protocol']['corpus_sha256'][:1
+             6]}...`) were sent over "
+
 
 
 PS C:\Users\sky12>
