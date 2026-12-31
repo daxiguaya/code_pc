@@ -1,7 +1,7 @@
-# Jellyfin Genre 中文映射（NSFW）第二轮审核稿
+# Jellyfin Genre 中文映射（NSFW）审核版
 
 - 来源：用户审核维护的 645 条映射表。
-- 本文件只是一份待审核词典，不会自动修改 Jellyfin。
+- 本目录维护审核后的 Genre 词典及配套只读计划、审计和受控写入工具；更新词典本身不会自动修改 Jellyfin。
 - 翻译原则：成人标签采用自然、简短、直白的中文；单条原文对应一个中文名称，不堆叠近义词，不添加解释性括号。
 - 保留原始四列结构：OriginalGenre、ChineseName、Category、Action。
 - 修复了原文件中复合英文标签包含逗号导致的 CSV 列错位。
@@ -93,7 +93,7 @@ APPLY=1 python3 genre-write.py --mode rollback --backup reports/genre-full-backu
 - 建议先保留 Jellyfin 数据库/系统级备份。此脚本的 Genre 备份不能替代 Jellyfin 整库备份。
 
 
-## 长期维护流程
+## 只读审计工具\n\n脚本：[`genre-audit.py`](./genre-audit.py)\n\n该脚本只对 Jellyfin 发起 GET 请求，并对词典与 Movie 库做重复、近似名称和未覆盖项检查。报告只写入本地 `reports/`，不要公开上传。\n\n## 长期维护流程
 
 仓库中的词典是 Genre 映射的唯一维护来源；Jellyfin 保存最终中文 Genre。Genre 只负责题材/筛选分类，资源属性（例如 4K、无码、中文字幕）继续由既有 Tags 流程管理，不要把 Genre 自动迁移到 Tags。原有 `jellyfin-auto-tags.py` 保持独立，不需要为 Genre 维护而修改它。
 
