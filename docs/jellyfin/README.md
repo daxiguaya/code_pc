@@ -13,3 +13,11 @@
 - 注意：复合标签、地区/人物语义、部分成人行业术语仍需结合来源站点语境人工复核。尤其「8k Vr Blowjob」同时包含规格与题材，暂不自动拆分。
 
 共 640 条映射。
+
+## 复合 Genre 拆分规则
+
+- 对唯一的复合原始值 `hardcore, milf, bigtits, roleplay, family, stepmom, creampie, pornstars`，按逗号拆分为 8 个独立标签，再逐项查词典并映射。
+- 对应中文 Genre：硬核、熟女、巨乳、角色扮演、家庭幻想、继母、内射、色情片明星。
+- 为拆分提供的别名映射：`milf`→熟女、`bigtits`→巨乳、`family`→家庭幻想、`stepmom`→继母、`pornstars`→色情片明星。
+- 其它 Genre 不做逗号拆分；拆分仅对上述完整原始字符串精确生效。
+- 计划阶段默认只读，不向 Jellyfin 写入。
