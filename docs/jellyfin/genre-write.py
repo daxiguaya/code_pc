@@ -50,8 +50,8 @@ def read_config():
     return str(found["JELLYFIN_URL"]).rstrip("/"), str(found["API_KEY"]), str(found["USER_ID"])
 
 class Jellyfin:
-    def __init__(self, base, token):
-        self.base, self.token = base, token
+    def __init__(self, base, token, user_id):
+        self.base, self.token, self.user_id = base, token, user_id
 
     def request(self, method, path, payload=None):
         data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -71,7 +71,11 @@ class Jellyfin:
             return json.loads(raw.decode("utf-8"))
 
     def get_item(self, item_id):
-        return self.request("GET", "/Items/" + urllib.parse.quote(item_id, safe=""))
+        path = "/Items/" + urllib.parse.quote(item_id, safe="")
+        # Match the proven read pattern used by genre-plan.py: item detail
+        # requests must carry the configured Jellyfin userId on this server.
+        path += "?" + urllib.parse.urlencode({"userId": self.user_id})
+        return self.request("GET", path)
 
     def update_item(self, item_id, dto):
         return self.request("POST", "/Items/" + urllib.parse.quote(item_id, safe=""), dto)
@@ -261,7 +265,7 @@ def main():
     parser.add_argument("--journal", help="apply 生成的 JSONL 写入日志（rollback 必填）")
     args = parser.parse_args()
     base, token, user_id = read_config()
-    api = Jellyfin(base, token)
+    api = Jellyfin(base, token, user_id)
     do_write = os.environ.get("APPLY", "0") == "1"
     if args.mode == "apply":
         if not args.plan:
