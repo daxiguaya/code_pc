@@ -55,14 +55,17 @@ class Jellyfin:
 
     def request(self, method, path, payload=None):
         data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "Authorization": 'MediaBrowser Token="{}"'.format(self.token),
+            "Accept": "application/json",
+            "User-Agent": "Jellyfin-Genre-Writer/1.0",
+        }
+        # Content-Type is only meaningful when sending a JSON request body.
+        # Keep GET headers aligned with the proven read-only planner requests.
+        if data is not None:
+            headers["Content-Type"] = "application/json; charset=utf-8"
         req = urllib.request.Request(
-            self.base + path, data=data, method=method,
-            headers={
-                "Authorization": 'MediaBrowser Token="{}"'.format(self.token),
-                "Accept": "application/json",
-                "Content-Type": "application/json; charset=utf-8",
-                "User-Agent": "Jellyfin-Genre-Writer/1.0",
-            },
+            self.base + path, data=data, method=method, headers=headers,
         )
         with urllib.request.urlopen(req, timeout=60) as response:
             raw = response.read()
@@ -139,7 +142,10 @@ def run_apply(api, plan, user_id, do_write):
     # Full preflight: fetch every target and compare Genres before any write.
     snapshots = {}
     for index, (item_id, entry) in enumerate(targets.items(), 1):
-        dto = api.get_item(item_id)
+        try:
+            dto = api.get_item(item_id)
+        except Exception as exc:
+            raise RuntimeError("读取电影详情失败，ItemId={}：{}".format(item_id, exc)) from exc
         if not isinstance(dto, dict) or str(dto.get("Id") or "") != item_id:
             raise RuntimeError("详情 DTO 无效或 Id 不匹配：" + item_id)
         current = norm_genres(dto.get("Genres"))
