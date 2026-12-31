@@ -173,3 +173,65 @@ python3 genre-audit.py
 - 词典多对一是允许的同义词归并；只有同一部电影内出现重复 Genre 才是电影数据重复。
 - 不把任何 `reports/` 内容、完整 Jellyfin DTO、媒体路径、ItemId、API Key 或运行日志提交到 GitHub。
 - 词典修改只改变后续计划的转换规则，不会自动修改 Jellyfin；需要同步现有库时，必须重新 Planner、审核计划并走完整写入流程。
+
+## 增量维护工具（推荐日常使用）
+
+脚本：[`genre-incremental.py`](./genre-incremental.py)
+
+该脚本只对 Jellyfin 发起 GET 请求，扫描 Movie 库以发现需要变更的电影，但**输出的计划 CSV 只包含 Genres 确实发生变化的电影**。CSV 字段与 `genre-write.py` 兼容。它不会写 Jellyfin，也不会自动执行 writer。
+
+### 新增电影或日常同步
+
+同步最新词典和脚本后执行：
+
+```bash
+python3 genre-incremental.py
+```
+
+检查摘要及本地 `reports/genre-incremental-report-*.json`：
+
+- `ChangedMovieCount`：实际需要更新的电影数量。
+- `UnknownGenreMovieCount`：包含词典未收录 Genre 的电影数。
+- `UnresolvedMovieCount`：存在拆分规则缺失或映射不明确的电影数。
+
+计划为空（需要变更为 0）时，不要运行 writer。存在未知项或不明确映射时，先审核报告并更新词典/规则，不要猜测翻译。
+
+计划非空且审核通过后，使用本次生成的计划文件执行 writer DryRun：
+
+```bash
+python3 genre-write.py --mode apply --plan reports/genre-incremental-plan-YYYYMMDD-HHMMSS.csv
+```
+
+确认预检通过、目标数量和计划内容符合预期后，才显式授权写入：
+
+```bash
+APPLY=1 python3 genre-write.py --mode apply --plan reports/genre-incremental-plan-YYYYMMDD-HHMMSS.csv
+```
+
+writer 仍执行全目标预检、完整对象备份、逐项写前检查和写后 GET 验证；任何冲突或异常都会停止后续写入。首次采用新规则时仍建议先用 `--max-items 1` 做 canary。
+
+### 修改已有中文译名
+
+如果词典中的 `ChineseName` 发生变化，Jellyfin 已保存的旧中文值不会自动变成新值。必须提供变更前实际使用的旧词典 CSV，脚本才能建立：
+
+`旧 ChineseName → 旧 OriginalGenre → 当前 ChineseName`
+
+执行示例：
+
+```bash
+python3 genre-incremental.py --previous-dictionary reports/Jellyfin-Genre-Mapping-before-change.csv
+```
+
+旧词典必须是修改前的准确版本。可从 Git 历史中取回当时版本，保存到 NAS 本地；不要把媒体库报告、计划、备份或日志提交到公开仓库。
+
+如果旧中文译名对应多个原始词条，且这些词条在新词典中指向不同译名，脚本会将其列为不明确映射并保持原值，不会自行选择。旧词典未覆盖的历史译名也不会被猜测转换。
+
+### 全库审计与增量写入的分工
+
+- 日常新增电影、日常同步：运行 `genre-incremental.py`，只计划有变化的电影。
+- 词典翻译改动：提供旧词典运行增量脚本，只计划受影响电影。
+- 定期健康检查：继续运行 `genre-audit.py` 做全库只读审计。
+- `genre-plan.py`：保留为全库转换计划/复核用途，不作为日常增量写入的首选。
+- 所有 writer 操作仍必须使用刚生成的计划；禁止复用旧计划。
+
+增量脚本不使用 Jellyfin 修改时间或媒体新增时间作为唯一判断依据，而是比较每部电影当前 Genres 与当前词典转换结果。因此即使旧电影后来才被重新扫描、元数据被刷新，也能被发现。全库读取仍然发生，但只对发生变化的项目生成写入计划。
