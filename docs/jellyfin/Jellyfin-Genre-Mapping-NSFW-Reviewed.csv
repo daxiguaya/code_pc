@@ -4,7 +4,7 @@ OriginalGenre,ChineseName,Category,Action
 30代,30多岁,人物／外形属性,保留
 3P,3P,内容题材,保留
 ３P,3P,内容题材,合并到「3P」
-3P・4P,3P,内容题材,保留
+3P・4P,3P／4P,内容题材,保留
 4K,4K,资源规格／属性,保留
 4k Available,支持4K,资源规格／属性,保留
 ４P,4P,内容题材,保留
@@ -95,7 +95,7 @@ Couch,沙发,内容题材,保留
 Couple,情侣,内容题材,保留
 Cowboy,牛仔,内容题材,保留
 Cowgirl,女上位,体位／视角,保留
-Cowgirl - POV,女上位,体位／视角,保留
+Cowgirl - POV,女上位（主观视角）,体位／视角,保留
 Cowgirl Blowjob,女上位口交,体位／视角,保留
 Creampie,内射,内容题材,保留
 Cuckolding,绿帽,内容题材,保留
@@ -115,7 +115,7 @@ Deepthroat,深喉,内容题材,保留
 Denim Shorts,牛仔短裤,内容题材,保留
 Dirty Talk,淫语,内容题材,保留
 Doggy Style,后入式,体位／视角,保留
-Doggy Style - POV,后入式,体位／视角,保留
+Doggy Style - POV,后入式（主观视角）,体位／视角,保留
 Doggystyle,后入式,体位／视角,合并到「后入式」
 Doggyustyle,后入式,体位／视角,合并到「后入式」
 Domination,支配,内容题材,保留
@@ -583,7 +583,7 @@ Young Woman (22-30),年轻女性,人物／外形属性,保留
 企画,企划作品,内容题材,保留
 強姦,强制题材,内容题材,保留
 寝取り・寝取られ,NTR,内容题材,保留
-寝取り・寝取られ・NTR,NTR,内容题材,合并到「NTR／寝取题材」
+寝取り・寝取られ・NTR,NTR,内容题材,合并到「NTR」
 人妻,人妻,人物／外形属性,保留
 人妻・主婦,人妻,人物／外形属性,保留
 日焼け,晒黑,内容题材,保留
