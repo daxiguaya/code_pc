@@ -198,7 +198,16 @@ def fetch_all_movies(base_url, api_key, user_id):
     return items
 
 
-def audit_movies(items, by_original):
+def audit_movies(items, rows, by_original):
+    # Jellyfin already stores planner ChineseName outputs after migration.
+    # Treat non-deleted dictionary ChineseName values as valid final Genres.
+    # The dedicated compound split emits component ChineseName values, which
+    # are covered by this same output set.
+    known_final_genres = {
+        row["chinese"].casefold()
+        for row in rows
+        if row["action"] != "删除" and row["chinese"]
+    }
     exact_duplicate_movies = []
     casefold_duplicate_movies = []
     normalized_duplicate_movies = []
@@ -235,7 +244,7 @@ def audit_movies(items, by_original):
                 ]
                 if missing:
                     unknown[genre].append(dict(base, MissingParts=missing))
-            elif key not in by_original:
+            elif key not in by_original and key not in known_final_genres:
                 unknown[genre].append(base)
 
     near_groups = []
@@ -251,8 +260,14 @@ def audit_movies(items, by_original):
         {"Genre": genre, "MovieCount": len(refs), "Movies": refs}
         for genre, refs in sorted(unknown.items(), key=lambda x: x[0].casefold())
     ]
+    recognized_translated_genres = sorted(
+        genre for genre in observed
+        if genre.casefold() in known_final_genres
+    )
     return {
         "MovieCount": len(items),
+        "RecognizedTranslatedGenreCount": len(recognized_translated_genres),
+        "RecognizedTranslatedGenres": recognized_translated_genres,
         "MovieExactDuplicateCount": len(exact_duplicate_movies),
         "MovieExactDuplicates": exact_duplicate_movies,
         "MovieCasefoldDuplicateCount": len(casefold_duplicate_movies),
@@ -276,7 +291,7 @@ def main():
     items = fetch_all_movies(base_url, api_key, user_id)
 
     dictionary_result = audit_dictionary(rows, by_original)
-    movie_result = audit_movies(items, by_original)
+    movie_result = audit_movies(items, rows, by_original)
     os.makedirs(REPORT_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     report_path = os.path.join(REPORT_DIR, "genre-audit-{}.json".format(stamp))
@@ -309,6 +324,8 @@ def main():
         movie_result["MovieNormalizedDuplicateCount"]))
     print("全库近似 Genre 名称组：{}".format(
         movie_result["LibraryNearDuplicateGenreGroupCount"]))
+    print("已识别的中文译名 Genre：{}".format(
+        movie_result["RecognizedTranslatedGenreCount"]))
     print("词典未覆盖的 Genre：{}".format(movie_result["UnknownGenreCount"]))
     print("写入操作：0")
     print("报告：{}".format(report_path))
