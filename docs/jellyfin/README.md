@@ -39,6 +39,20 @@
 python3 genre-write.py --mode apply --plan reports/genre-plan-YYYYMMDD-HHMMSS.csv
 ```
 
+### 单部电影试写（推荐）
+
+全量 DryRun 通过后，不建议第一次就直接修改全部电影。先用 `--max-items 1` 将范围限制为计划 CSV 中第一部待变更电影：
+
+```bash
+# 先确认单部预检仍通过（只读）
+python3 genre-write.py --mode apply --plan reports/genre-plan-YYYYMMDD-HHMMSS.csv --max-items 1
+
+# 确认后，才对这一部电影执行试写
+APPLY=1 python3 genre-write.py --mode apply --plan reports/genre-plan-YYYYMMDD-HHMMSS.csv --max-items 1
+```
+
+单部试写成功后，记录输出的完整备份 JSON 和写入 JSONL 日志。先用 rollback DryRun 检查回滚条件，再按回滚章节执行单部回滚并验证。确认 Jellyfin 接受 POST、Genre 更新正确且回滚正常后，再考虑全量执行。
+
 ### 正式执行
 
 确认 DryRun 输出无冲突后，再显式开启写入：
