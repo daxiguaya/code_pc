@@ -134,8 +134,12 @@ def load_jsonl(path):
                     raise RuntimeError("日志第 {} 行损坏：{}".format(line_no, exc))
     return result
 
-def run_apply(api, plan, user_id, do_write):
+def run_apply(api, plan, user_id, do_write, max_items=None):
     targets = {k: v for k, v in plan.items() if v["changed"]}
+    if max_items is not None:
+        if max_items < 1:
+            raise RuntimeError("--max-items 必须是大于 0 的整数")
+        targets = dict(list(targets.items())[:max_items])
     if not targets:
         raise RuntimeError("计划中没有需要变更的电影")
     print("目标电影：{}；模式：{}".format(len(targets), "APPLY" if do_write else "DRY RUN"))
@@ -269,6 +273,7 @@ def main():
     parser.add_argument("--plan", help="DryRun 生成的 genre-plan-*.csv（apply 必填）")
     parser.add_argument("--backup", help="apply 生成的完整对象备份 JSON（rollback 必填）")
     parser.add_argument("--journal", help="apply 生成的 JSONL 写入日志（rollback 必填）")
+    parser.add_argument("--max-items", type=int, help="仅处理计划中前 N 部待变更电影；适合先做单部写入验证")
     args = parser.parse_args()
     base, token, user_id = read_config()
     api = Jellyfin(base, token, user_id)
@@ -276,7 +281,7 @@ def main():
     if args.mode == "apply":
         if not args.plan:
             parser.error("--mode apply 必须提供 --plan")
-        run_apply(api, load_plan(args.plan), user_id, do_write)
+        run_apply(api, load_plan(args.plan), user_id, do_write, args.max_items)
     else:
         if not args.backup or not args.journal:
             parser.error("--mode rollback 必须提供 --backup 和 --journal")
