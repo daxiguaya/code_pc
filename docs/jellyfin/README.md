@@ -1,6 +1,6 @@
 # Jellyfin Genre 中文映射（NSFW）第二轮审核稿
 
-- 来源：用户编辑的 640 条映射表。
+- 来源：用户审核维护的 645 条映射表。
 - 本文件只是一份待审核词典，不会自动修改 Jellyfin。
 - 翻译原则：成人标签采用自然、简短、直白的中文；单条原文对应一个中文名称，不堆叠近义词，不添加解释性括号。
 - 保留原始四列结构：OriginalGenre、ChineseName、Category、Action。
@@ -89,5 +89,87 @@ APPLY=1 python3 genre-write.py --mode rollback --backup reports/genre-full-backu
 
 - **不要把 `reports/` 下的计划 CSV、备份 JSON、日志上传到公开 GitHub**：它们包含媒体名称、NAS 完整路径、ItemId 或完整媒体对象。
 - 词典和通用脚本可以放入仓库；运行产生的个人媒体库数据只保存在 NAS。
-- 当前脚本已提交到仓库，但尚未在用户的 Jellyfin 实例执行 APPLY。正式写入前应先在 NAS 做 DryRun，并确认 Jellyfin 版本/API 行为与当前环境相符。
+- 这些脚本已在目标 Jellyfin 环境完成 canary 写入、回滚验证及批量写入验证。后续每次执行仍必须针对当次最新计划重新 DryRun；不要复用旧计划。
 - 建议先保留 Jellyfin 数据库/系统级备份。此脚本的 Genre 备份不能替代 Jellyfin 整库备份。
+
+
+## 长期维护流程
+
+仓库中的词典是 Genre 映射的唯一维护来源；Jellyfin 保存最终中文 Genre。Genre 只负责题材/筛选分类，资源属性（例如 4K、无码、中文字幕）继续由既有 Tags 流程管理，不要把 Genre 自动迁移到 Tags。原有 `jellyfin-auto-tags.py` 保持独立，不需要为 Genre 维护而修改它。
+
+### 目录布局
+
+将以下文件放在 NAS 同一个工作目录（例如 `/volume1/mysysdir/jellyfin-auto-tags`）：
+
+- `jellyfin-auto-tags.py`：现有本地配置来源；Genre 工具只通过 AST 读取三个字面量配置，不导入、不执行、不修改它。
+- `Jellyfin-Genre-Mapping-NSFW-Reviewed.csv`：从仓库同步的审核词典。
+- `genre-plan.py`：只读生成转换计划。
+- `genre-write.py`：带预检、完整对象备份、逐项验证和回滚的写入工具。
+- `genre-audit.py`：只读重复/覆盖审计工具。
+- `reports/`：本机运行报告、计划、备份和日志目录；不要上传 GitHub。
+
+### 每次新增电影或词典变更后的例行检查
+
+先同步仓库中审核过的词典和脚本，再在 NAS 工作目录执行：
+
+```bash
+cd /volume1/mysysdir/jellyfin-auto-tags
+python3 genre-audit.py
+```
+
+审计脚本只调用 Jellyfin GET 接口，检查：
+
+- 词典 OriginalGenre 完全重复和忽略大小写重复；
+- 多个原始 Genre 映射到相同中文名的情况（同义词汇聚不自动视为错误）；
+- Action 的“合并到”目标是否与该行 ChineseName 一致；
+- 单部电影内部的精确、忽略大小写、以及 NFKC/标点/空格归一化重复；
+- 全库近似 Genre 名称组；
+- Jellyfin 当前 Genre 是否被词典覆盖（唯一配置的复合标签拆分规则单独处理）。
+
+审计结果写入本地 `reports/genre-audit-*.json`。报告包含媒体名称、ItemId 和路径等库内信息，只留在 NAS，不要上传公开仓库。
+
+### 词典调整后的计划与写入
+
+词典变更后，重新生成计划：
+
+```bash
+python3 genre-plan.py
+```
+
+检查最新的 `reports/genre-plan-*.csv` 和摘要 JSON，重点确认：
+
+- 未知 Genre 数量为 0，未解决拆分数量为 0；
+- Changed 数量符合预期；
+- 删除、合并、拆分规则与审核结果一致；
+- 没有意外的大范围变化。
+
+然后先执行 writer DryRun（命令中不要设置 `APPLY=1`）：
+
+```bash
+python3 genre-write.py --mode apply --plan reports/genre-plan-YYYYMMDD-HHMMSS.csv
+```
+
+首次执行新规则或有较大词典变更时，建议先单部 canary：DryRun 与正式执行都带 `--max-items 1`，完成后按前文流程验证回滚，再考虑全量执行。全量正式执行必须明确设置：
+
+```bash
+APPLY=1 python3 genre-write.py --mode apply --plan reports/genre-plan-YYYYMMDD-HHMMSS.csv
+```
+
+执行后核对备份、journal、成功/失败数量，再运行：
+
+```bash
+python3 genre-audit.py
+```
+
+**不要重跑旧计划。** 每次词典变化或 Jellyfin 数据变化后，都重新运行 planner 生成新计划。writer 的预检会拒绝与计划 OriginalGenres 不一致的项目；任何冲突都应先调查，不要绕过预检。
+
+### 维护边界与安全原则
+
+- 默认所有检查和计划生成均为只读；writer 默认 DryRun，只有显式 `APPLY=1` 才写入。
+- 正式写入前必须完成全量预检，并先将完整 BaseItemDto 备份落盘。
+- writer 只修改 Genres 字段；写入后逐项 GET 验证。发生异常即停止后续项目。
+- 回滚先 DryRun；执行时重新 GET 当前 DTO，只恢复 Genres，保留其它字段，并验证回滚结果。
+- 不做通用逗号拆分。仅对词典/Planner 明确配置的完整复合原始值执行专用拆分。
+- 词典多对一是允许的同义词归并；只有同一部电影内出现重复 Genre 才是电影数据重复。
+- 不把任何 `reports/` 内容、完整 Jellyfin DTO、媒体路径、ItemId、API Key 或运行日志提交到 GitHub。
+- 词典修改只改变后续计划的转换规则，不会自动修改 Jellyfin；需要同步现有库时，必须重新 Planner、审核计划并走完整写入流程。
