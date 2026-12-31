@@ -187,6 +187,13 @@ def run_apply(api, plan, user_id, do_write, max_items=None):
                 raise RuntimeError("写前冲突：Genres 已变化")
             updated = dict(current_dto)
             updated["Genres"] = entry["planned"]
+            # Record intent durably before POST: POST may succeed even if the
+            # response or subsequent verification is lost.
+            append_jsonl(journal_path, {
+                "ItemId": item_id, "Status": "write-attempted",
+                "OriginalGenres": entry["original"], "PlannedGenres": entry["planned"],
+                "At": datetime.now().isoformat(timespec="seconds"),
+            })
             api.update_item(item_id, updated)
             verified = api.get_item(item_id)
             if norm_genres(verified.get("Genres")) != entry["planned"]:
@@ -217,23 +224,33 @@ def run_rollback(api, backup_path, journal_path, do_write):
     original_items = backup.get("Items") or {}
     plan = backup.get("Plan") or {}
     journal = load_jsonl(journal_path)
-    successful = {}
+    # Include every item for which a POST was attempted, even if the POST
+    # response or post-write GET failed. The latest library state decides:
+    # planned => restore; original => already safe; anything else => stop.
+    attempted = set()
     for record in journal:
-        if record.get("Status") == "success":
-            successful[record["ItemId"]] = record
-    if not successful:
-        raise RuntimeError("日志中没有已验证成功的写入项目，无需回滚")
-    # Preflight all rollback targets before changing any item.
+        if record.get("Status") in ("write-attempted", "success"):
+            attempted.add(record["ItemId"])
+    if not attempted:
+        raise RuntimeError("日志中没有 POST 尝试记录，无需回滚")
     current_dtos = {}
-    for item_id, record in successful.items():
+    already_original = 0
+    for item_id in attempted:
         if item_id not in original_items or item_id not in plan:
             raise RuntimeError("备份缺少项目：" + item_id)
         dto = api.get_item(item_id)
+        if not isinstance(dto, dict) or str(dto.get("Id") or "") != item_id:
+            raise RuntimeError("回滚详情 DTO 无效或 Id 不匹配：" + item_id)
+        current_genres = norm_genres(dto.get("Genres"))
         expected = plan[item_id]["PlannedGenres"]
-        if norm_genres(dto.get("Genres")) != expected:
-            raise RuntimeError("回滚预检冲突，整批中止：{} 当前 Genres 不等于本次写入值".format(item_id))
-        current_dtos[item_id] = dto
-    print("回滚目标：{}；模式：{}".format(len(current_dtos), "ROLLBACK" if do_write else "DRY RUN"))
+        original = norm_genres(original_items[item_id].get("Genres"))
+        if current_genres == expected:
+            current_dtos[item_id] = dto
+        elif current_genres == original:
+            already_original += 1
+        else:
+            raise RuntimeError("回滚预检冲突，整批中止：{} 当前 Genres 既非本次写入值也非备份原值".format(item_id))
+    print("回滚目标：{}；已是原值：{}；模式：{}".format(len(current_dtos), already_original, "ROLLBACK" if do_write else "DRY RUN"))
     if not do_write:
         print("回滚预检通过；DRY RUN 未写入。设置 APPLY=1 才会执行回滚。")
         return
