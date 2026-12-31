@@ -33,6 +33,21 @@ python3 genre-sync.py
 
 报告、计划、备份和 journal 均保留在 NAS 本地 `reports/`，不要上传 GitHub。若运行环境不是交互终端，脚本会安全停止而不会写入。
 
+#### 已完成的首次运行验证（2026-12-31）
+
+NAS 上实际执行 `python3 genre-sync.py`，全流程正常结束：
+
+| 项目 | 结果 |
+|---|---:|
+| Movie 扫描总数 | 1,759 |
+| 需要变更 | 0 |
+| 无需变更 | 1,759 |
+| 含未知 Genre 的电影 | 0 |
+| 含不明确映射的电影 | 0 |
+| Jellyfin 写入请求 | 0 |
+
+本次扫描生成的计划和 JSON 报告均保存在 NAS 本地 `reports/`。结果表明当时全库 Genre 均符合当前词典，无需进入 writer 或执行写入。此记录是一次运行验证，不代表以后新增电影无需再次扫描。
+
 `genre-sync.py` 只用于**日常新增电影/按当前词典同步**。已有译名变更需要旧词典迁移时，仍按下方“修改已有中文译名”流程手动执行增量计划和 writer。
 
 ## 复合 Genre 拆分规则
@@ -127,6 +142,8 @@ APPLY=1 python3 genre-write.py --mode rollback --backup reports/genre-full-backu
 - `genre-plan.py`：只读生成转换计划。
 - `genre-write.py`：带预检、完整对象备份、逐项验证和回滚的写入工具。
 - `genre-audit.py`：只读重复/覆盖审计工具。
+- `genre-incremental.py`：只读增量计划工具。
+- `genre-sync.py`：日常增量同步入口，负责扫描、异常映射拦截、DryRun 和交互授权。
 - `reports/`：本机运行报告、计划、备份和日志目录；不要上传 GitHub。
 
 ### 每次新增电影或词典变更后的例行检查
@@ -249,7 +266,7 @@ python3 genre-incremental.py --previous-dictionary reports/Jellyfin-Genre-Mappin
 
 ### 全库审计与增量写入的分工
 
-- 日常新增电影、日常同步：运行 `genre-incremental.py`，只计划有变化的电影。
+- 日常新增电影、日常同步：优先运行 `genre-sync.py`；需要单独查看只读计划时运行 `genre-incremental.py`。
 - 词典翻译改动：提供旧词典运行增量脚本，只计划受影响电影。
 - 定期健康检查：继续运行 `genre-audit.py` 做全库只读审计。
 - `genre-plan.py`：保留为全库转换计划/复核用途，不作为日常增量写入的首选。
