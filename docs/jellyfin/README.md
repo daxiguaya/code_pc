@@ -14,6 +14,27 @@
 
 共 645 条映射（原 640 条 + 5 条复合标签别名）。
 
+## 日常一键同步（推荐）
+
+新增电影后，或希望检查是否有电影需要按当前词典更新时，只需在 NAS 工作目录执行：
+
+```bash
+cd /volume1/mysysdir/jellyfin-auto-tags
+python3 genre-sync.py
+```
+
+`genre-sync.py` 会自动完成只读增量扫描、未知项检查和 writer 全量 DryRun 预检：
+
+- **没有需要更新的电影**：提示已是最新并退出。
+- **发现未知 Genre 或不明确映射**：立即停止，不写入；把本地 JSON 报告交给 ChatGPT 审核词条。
+- **存在可安全更新的电影**：先对全部目标执行 writer DryRun，全部预检通过后显示数量并等待输入 `Y`。
+- **只有本次明确输入 `Y`**：才会设置子进程的 `APPLY=1` 正式写入；其它输入均取消。
+- 正式写入仍由 `genre-write.py` 执行完整对象备份、逐项写前检查和写后 GET 验证。发生异常会停止，不自动重试。
+
+报告、计划、备份和 journal 均保留在 NAS 本地 `reports/`，不要上传 GitHub。若运行环境不是交互终端，脚本会安全停止而不会写入。
+
+`genre-sync.py` 只用于**日常新增电影/按当前词典同步**。已有译名变更需要旧词典迁移时，仍按下方“修改已有中文译名”流程手动执行增量计划和 writer。
+
 ## 复合 Genre 拆分规则
 
 - 对唯一的复合原始值 `hardcore, milf, bigtits, roleplay, family, stepmom, creampie, pornstars`，按逗号拆分为 8 个独立标签，再逐项查词典并映射。
@@ -182,7 +203,7 @@ python3 genre-audit.py
 
 ### 新增电影或日常同步
 
-同步最新词典和脚本后执行：
+日常新增电影请优先使用前文的 `python3 genre-sync.py` 一键流程。若需要单独查看计划而不进入交互确认，也可以直接运行底层只读工具：
 
 ```bash
 python3 genre-incremental.py
