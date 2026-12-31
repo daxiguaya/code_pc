@@ -64,7 +64,7 @@ def api_get(base_url, api_key, path, params=None):
     req = urllib.request.Request(
         url,
         headers={
-            "X-Emby-Token": api_key,
+            "Authorization": 'MediaBrowser Token="{}"'.format(api_key),
             "Accept": "application/json",
             "User-Agent": "Jellyfin-Genre-DryRun/1.0",
         },
